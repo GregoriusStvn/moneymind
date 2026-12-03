@@ -10,10 +10,17 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
 [![Download APK](https://img.shields.io/badge/Android_APK-v1.0.0-2563EB?style=flat-square&logo=android&logoColor=white)](https://github.com/GregoriusStvn/moneymind/releases/latest/download/MoneyMind.apk)
 [![Next.js](https://img.shields.io/badge/Next.js-App_Router-18181B?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-15803D?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)](LICENSE)
 
 <br />
 
 [**Download Android APK (v1.0.0)**](https://github.com/GregoriusStvn/moneymind/releases/latest/download/MoneyMind.apk) · [**Buka Web App**](https://moneymind-ten-topaz.vercel.app) · [**Semua Rilis**](https://github.com/GregoriusStvn/moneymind/releases/latest)
+
+<br />
+
+<img src="docs/assets/dashboard-preview.png" alt="Pratinjau Dashboard Desktop MoneyMind 1440x900" width="100%" />
+
+<sub>Pratinjau dashboard modular desktop (1440x900) dengan data contoh.</sub>
 
 </div>
 
@@ -26,7 +33,7 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
 | **Android (APK)** | [**Unduh MoneyMind.apk (v1.0.0)**](https://github.com/GregoriusStvn/moneymind/releases/latest/download/MoneyMind.apk) | Trusted Web Activity (TWA) fullscreen tanpa address bar, sinkron otomatis dengan versi web |
 | **Web / Desktop / iOS** | [**moneymind-ten-topaz.vercel.app**](https://moneymind-ten-topaz.vercel.app) | Bisa langsung diakses lewat browser atau di-install sebagai PWA |
 
-> **Sinkronisasi Multi-Perangkat:** Login dengan email dan password yang sama di HP maupun laptop. Seluruh dompet, saldo, dan riwayat transaksi tersimpan aman di PostgreSQL (Supabase) dan selalu sinkron walau ganti perangkat.
+> **Sinkronisasi Multi-Perangkat:** Login dengan email dan password yang sama di HP maupun laptop. Seluruh dompet, saldo, dan riwayat transaksi tersimpan aman di PostgreSQL (Supabase) dan tetap sinkron walau berganti perangkat.
 
 ### Cara Pasang APK di HP Android
 1. Unduh [`MoneyMind.apk`](https://github.com/GregoriusStvn/moneymind/releases/latest/download/MoneyMind.apk) langsung di HP Android kamu.
@@ -39,12 +46,21 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
 
 - **Multi-Dompet Bebas & Bagi Saldo:** Mulai dari kosong lalu buat dompet sesuai cara kamu membagi uang (misalnya *Cash*, *QRIS*, *GoPay*, *BCA*, *Dana Darurat*), lengkap dengan fitur bagi saldo sekaligus dan transfer antar dompet secara atomik.
 - **Dashboard Analitik Modular:** Ringkasan total saldo, surplus arus kas 6 bulan terakhir, posisi hutang & piutang, porsi pengeluaran per kategori, progres anggaran & tabungan, serta filter mutasi cepat.
-- **Transaksi & Kategori:** Catat pemasukan, pengeluaran, dan transfer, kelola kategori custom, serta pencarian & filter periode/dompet/kategori.
+- **Transaksi & Kategori:** Catat pemasukan, pengeluaran, dan transfer, kelola kategori custom, serta pencarian & filter periode, dompet, maupun kategori.
 - **Anggaran Bulanan (Budgeting):** Batasi pengeluaran per kategori setiap bulan dengan indikator progress bar dan status peringatan.
 - **Target Tabungan (Savings Goals):** Pantau target tabungan beserta setoran yang bisa langsung memotong saldo dompet.
 - **Hutang & Piutang:** Catat pinjaman, tagihan, jatuh tempo, dan cicilan pelunasan.
 - **Laporan & Export:** Pratinjau dan unduh laporan ke **CSV**, **Excel (`.xlsx`)**, dan **PDF**.
 - **Light Mode & Dark Mode:** Pengaturan tema 3 mode (*Sistem*, *Terang*, *Gelap*) berstandar aksesibilitas WCAG AA.
+
+---
+
+## Arsitektur & Keamanan
+
+- **Integritas Nominal (`BIGINT`):** Seluruh nominal Rupiah disimpan sebagai bilangan bulat `BIGINT` di PostgreSQL untuk menghindari bug pembulatan floating-point.
+- **Isolasi Data Per Akun (Row Level Security):** Setiap tabel (`wallets`, `categories`, `transactions`, `budgets`, `savings_goals`, `debts`) menerapkan policy `auth.uid() = user_id` sehingga data pengguna terisolasi ketat di level database.
+- **Atomic RPC Saldo:** Penambahan, pengeditan, penghapusan transaksi, setoran tabungan, dan pembayaran hutang/piutang dijalankan lewat PostgreSQL RPC dalam satu transaksi atomik agar saldo dompet tidak pernah selisih.
+- **PWA + Android TWA:** Menggunakan Web App Manifest, Service Worker, dan Digital Asset Links (`public/.well-known/assetlinks.json`) agar aplikasi Android berjalan fullscreen dan otomatis mendapat pembaruan dari Vercel.
 
 ---
 
@@ -58,10 +74,35 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
 
 ---
 
+## Struktur Proyek
+
+```text
+moneymind/
+├── docs/
+│   ├── DEPLOY_AND_APK_GUIDE.md       # Panduan deploy Vercel & cetak APK
+│   └── assets/dashboard-preview.png  # Screenshot pratinjau dashboard
+├── public/
+│   ├── .well-known/assetlinks.json   # Digital Asset Links untuk Android TWA
+│   ├── icons/                        # Ikon PWA & maskable icon
+│   └── sw.js                         # Service Worker & fallback offline
+├── src/
+│   ├── app/                          # Rute App Router, auth, & Server Actions
+│   ├── components/                   # Komponen UI, AppShell, & Bento Dashboard
+│   ├── lib/                          # Utilitas format Rupiah & Supabase SSR
+│   └── types/                        # Tipe TypeScript skema database
+├── supabase/migrations/              # Skema PostgreSQL, RLS, trigger, & RPC
+├── DESIGN.md                         # Spesifikasi sistem desain visual
+└── LICENSE                           # Lisensi MIT
+```
+
+---
+
 ## Menjalankan di Lokal
 
-1. Install dependencies:
+1. Clone repositori dan install dependencies:
    ```bash
+   git clone https://github.com/GregoriusStvn/moneymind.git
+   cd moneymind
    npm install
    ```
 2. Salin `.env.example` menjadi `.env.local` lalu isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` (atau `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
@@ -73,7 +114,8 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
    npm run dev
    ```
 
-## Dokumentasi Terkait
+## Dokumentasi & Lisensi
 
-- [`DESIGN.md`](./DESIGN.md): Arah sistem desain visual MoneyMind.
+- [`DESIGN.md`](./DESIGN.md): Spesifikasi sistem desain visual MoneyMind.
 - [`docs/DEPLOY_AND_APK_GUIDE.md`](./docs/DEPLOY_AND_APK_GUIDE.md): Panduan deploy Vercel, konfigurasi Digital Asset Links, dan build APK Android.
+- Dirilis di bawah lisensi **MIT**. Lihat [`LICENSE`](./LICENSE) untuk detail lengkapnya.
