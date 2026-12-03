@@ -17,17 +17,17 @@
   --brand-subtle: #eff6ff;
 
   /* Light Mode Surfaces */
-  --background: #fafafa;
+  --background: #f4f6f9;
   --surface: #ffffff;
-  --surface-subtle: #f4f4f5;
-  --surface-hover: #f4f4f5;
+  --surface-subtle: #f1f4f8;
+  --surface-hover: #e6e9ef;
 
   /* Light Mode Ink & Borders */
   --foreground: #09090b;
   --foreground-secondary: #3f3f46;
-  --muted-foreground: #71717a;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
+  --muted-foreground: #52525b;
+  --border: #e6e9ef;
+  --border-strong: #d5dbe5;
 
   /* Semantic Financial Colors */
   --income: #15803d;
@@ -154,6 +154,84 @@ textarea:user-invalid {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* Base interactive cursor affordance (R-39) */
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* MoneyMind modular workspace tokens (guaranteed Light/Dark contrast parity) */
+.mm-workspace {
+  --mm-canvas: #f4f6f9;
+  --mm-card: #ffffff;
+  --mm-subtle: #f1f4f8;
+  --mm-subtle-hover: #e6e9ef;
+  --mm-row: #f8fafc;
+  --mm-border: #e6e9ef;
+  --mm-border-strong: #d5dbe5;
+  --mm-ink: #09090b;
+  --mm-ink-2: #3f3f46;
+  --mm-ink-muted: #52525b;
+  --mm-cta-dark: #09090b;
+  --mm-cta-dark-hover: #27272a;
+  --mm-cta-dark-ink: #ffffff;
+}
+
+.dark .mm-workspace {
+  --mm-canvas: #09090b;
+  --mm-card: #111113;
+  --mm-subtle: #18181b;
+  --mm-subtle-hover: #27272a;
+  --mm-row: #18181b;
+  --mm-border: #27272a;
+  --mm-border-strong: #3f3f46;
+  --mm-ink: #fafafa;
+  --mm-ink-2: #d4d4d8;
+  --mm-ink-muted: #a1a1aa;
+  --mm-cta-dark: #fafafa;
+  --mm-cta-dark-hover: #e4e4e7;
+  --mm-cta-dark-ink: #09090b;
+}
+
+/* MoneyMind diagonal-hatched data visualization fills */
+.mm-hatch-cobalt {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.28) 0 2px,
+      transparent 2px 6px
+    ),
+    linear-gradient(180deg, #2563eb 0%, rgba(37, 99, 235, 0.14) 100%);
+}
+
+.mm-hatch-cobalt-soft {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.22) 0 2px,
+      transparent 2px 6px
+    ),
+    linear-gradient(180deg, rgba(37, 99, 235, 0.45) 0%, rgba(37, 99, 235, 0.08) 100%);
+}
+
+.mm-hatch-progress {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.32) 0 2px,
+    transparent 2px 6px
+  );
 }
 
 /* Safe area bottom padding for Android/iOS PWA */

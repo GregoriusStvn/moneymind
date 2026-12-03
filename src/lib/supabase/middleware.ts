@@ -3,14 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, isSupabaseConfigured } from "./config";
 
 const AUTH_ROUTES = ["/login", "/register", "/forgot-password"];
-const PUBLIC_ROUTES = ["/setup", "/offline", "/auth/callback"];
+const PUBLIC_ROUTES = ["/setup", "/offline", "/auth/callback", "/preview"];
 
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // If Supabase is not configured yet, guide user to /setup gracefully
   if (!isSupabaseConfigured()) {
-    if (pathname !== "/setup" && pathname !== "/offline") {
+    if (pathname !== "/setup" && pathname !== "/offline" && pathname !== "/preview") {
       const url = request.nextUrl.clone();
       url.pathname = "/setup";
       return NextResponse.redirect(url);
