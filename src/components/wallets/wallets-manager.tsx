@@ -25,50 +25,72 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { CurrencyInput, Input, Label, Select } from "@/components/ui/input";
+import { CurrencyInput, Input, Label } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { COLOR_SWATCHES, DynamicIcon, WALLET_ICONS } from "@/components/ui/icon-map";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
 
-const WALLET_TYPE_LABEL: Record<WalletType, string> = {
-  cash: "Cash / Tunai",
-  bank: "Rekening Bank",
-  qris: "QRIS / E-Wallet",
-  other: "Lainnya",
-};
+const QUICK_NAME_SUGGESTIONS: { name: string; icon: string; color: string }[] = [
+  { name: "Cash", icon: "banknote", color: "#16A34A" },
+  { name: "QRIS", icon: "qr-code", color: "#7C3AED" },
+  { name: "Bank", icon: "landmark", color: "#2563EB" },
+  { name: "E-Wallet", icon: "smartphone", color: "#0284C7" },
+  { name: "Tabungan", icon: "piggy-bank", color: "#0D9488" },
+  { name: "Investasi", icon: "trending-up", color: "#EA580C" },
+];
 
-const WALLET_PRESETS: Record<
-  WalletType,
-  { label: string; icon: string; color: string; defaultName: string }
-> = {
-  cash: { label: "Cash", icon: "banknote", color: "#16A34A", defaultName: "Cash" },
-  qris: { label: "QRIS / E-Wallet", icon: "qr-code", color: "#7C3AED", defaultName: "QRIS" },
-  bank: { label: "Bank", icon: "landmark", color: "#2563EB", defaultName: "Bank" },
-  other: { label: "Lainnya", icon: "wallet", color: "#52525B", defaultName: "Dompet Lain" },
-};
-
-const WALLET_TYPES_ORDER: WalletType[] = ["cash", "qris", "bank", "other"];
+function inferWalletType(name: string, icon: string): WalletType {
+  const lower = name.toLowerCase();
+  if (lower.includes("cash") || lower.includes("tunai") || icon === "banknote") {
+    return "cash";
+  }
+  if (
+    lower.includes("qris") ||
+    lower.includes("gopay") ||
+    lower.includes("ovo") ||
+    lower.includes("dana") ||
+    lower.includes("shopee") ||
+    lower.includes("ewallet") ||
+    lower.includes("e-wallet") ||
+    icon === "qr-code" ||
+    icon === "smartphone"
+  ) {
+    return "qris";
+  }
+  if (
+    lower.includes("bank") ||
+    lower.includes("bca") ||
+    lower.includes("bri") ||
+    lower.includes("bni") ||
+    lower.includes("mandiri") ||
+    lower.includes("seabank") ||
+    lower.includes("jago") ||
+    lower.includes("bsi") ||
+    lower.includes("cimb") ||
+    icon === "landmark"
+  ) {
+    return "bank";
+  }
+  return "other";
+}
 
 interface BatchWalletRow {
   id: string;
   name: string;
-  type: WalletType;
   balance: number;
   icon: string;
   color: string;
 }
 
-function makeBatchRow(type: WalletType, nameOverride?: string): BatchWalletRow {
-  const preset = WALLET_PRESETS[type];
+function makeBatchRow(index: number): BatchWalletRow {
+  const color = COLOR_SWATCHES[index % COLOR_SWATCHES.length] ?? "#2563EB";
   return {
     id: crypto.randomUUID(),
-    name: nameOverride ?? preset.defaultName,
-    type,
+    name: "",
     balance: 0,
-    icon: preset.icon,
-    color: preset.color,
+    icon: "wallet",
+    color,
   };
 }
 
@@ -85,10 +107,9 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
   const [showArchived, setShowArchived] = useState(false);
 
   const [name, setName] = useState("");
-  const [type, setType] = useState<WalletType>("cash");
   const [balance, setBalance] = useState(0);
-  const [icon, setIcon] = useState("banknote");
-  const [color, setColor] = useState("#16A34A");
+  const [icon, setIcon] = useState("wallet");
+  const [color, setColor] = useState("#2563EB");
   const [saving, setSaving] = useState(false);
 
   const [batchRows, setBatchRows] = useState<BatchWalletRow[]>([]);
@@ -97,18 +118,16 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
   const activeWallets = useMemo(() => wallets.filter((w) => !w.is_archived), [wallets]);
   const archivedWallets = useMemo(() => wallets.filter((w) => w.is_archived), [wallets]);
 
-  const totals = useMemo(() => {
-    const sum = (filterFn?: (w: Wallet) => boolean) =>
-      activeWallets
-        .filter((w) => (filterFn ? filterFn(w) : true))
-        .reduce((acc, w) => acc + Number(w.balance), 0);
+  const totalBalance = useMemo(
+    () => activeWallets.reduce((acc, w) => acc + Number(w.balance), 0),
+    [activeWallets]
+  );
 
-    return {
-      all: sum(),
-      cash: sum((w) => w.type === "cash"),
-      bank: sum((w) => w.type === "bank"),
-      qris: sum((w) => w.type === "qris"),
-    };
+  const topWallet = useMemo(() => {
+    if (activeWallets.length === 0) return null;
+    return activeWallets.reduce((best, current) =>
+      Number(current.balance) > Number(best.balance) ? current : best
+    );
   }, [activeWallets]);
 
   const batchTotal = useMemo(
@@ -116,21 +135,18 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
     [batchRows]
   );
 
-  const openCreate = (presetType: WalletType = "cash") => {
-    const preset = WALLET_PRESETS[presetType];
+  const openCreate = () => {
     setEditing(null);
-    setName(presetType === "other" ? "" : preset.defaultName);
-    setType(presetType);
+    setName("");
     setBalance(0);
-    setIcon(preset.icon);
-    setColor(preset.color);
+    setIcon("wallet");
+    setColor(COLOR_SWATCHES[activeWallets.length % COLOR_SWATCHES.length] ?? "#2563EB");
     setModalOpen(true);
   };
 
   const openEdit = (w: Wallet) => {
     setEditing(w);
     setName(w.name);
-    setType(w.type);
     setBalance(Number(w.balance));
     setIcon(w.icon);
     setColor(w.color);
@@ -138,23 +154,20 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
   };
 
   const openBatchModal = () => {
-    setBatchRows([makeBatchRow("cash", "Cash"), makeBatchRow("qris", "QRIS")]);
+    setBatchRows([makeBatchRow(0), makeBatchRow(1)]);
     setBatchModalOpen(true);
-  };
-
-  const handleSelectSingleType = (next: WalletType) => {
-    setType(next);
-    if (!editing) {
-      const preset = WALLET_PRESETS[next];
-      setIcon(preset.icon);
-      setColor(preset.color);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const payload = { name, type, balance, icon, color };
+    const payload = {
+      name,
+      type: inferWalletType(name, icon),
+      balance,
+      icon,
+      color,
+    };
     const result = editing
       ? await updateWalletAction(editing.id, payload)
       : await createWalletAction(payload);
@@ -171,28 +184,22 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
 
   const updateBatchRow = (id: string, patch: Partial<BatchWalletRow>) => {
     setBatchRows((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const nextRow = { ...row, ...patch };
-        if (patch.type && patch.type !== row.type) {
-          const preset = WALLET_PRESETS[patch.type];
-          nextRow.icon = preset.icon;
-          nextRow.color = preset.color;
-        }
-        return nextRow;
-      })
+      prev.map((row) => (row.id === id ? { ...row, ...patch } : row))
     );
   };
 
   const handleBatchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = batchRows.map((row) => ({
-      name: row.name.trim(),
-      type: row.type,
-      balance: row.balance,
-      icon: row.icon,
-      color: row.color,
-    }));
+    const cleaned = batchRows.map((row) => {
+      const trimmedName = row.name.trim();
+      return {
+        name: trimmedName,
+        type: inferWalletType(trimmedName, row.icon),
+        balance: row.balance,
+        icon: row.icon,
+        color: row.color,
+      };
+    });
 
     if (cleaned.some((row) => row.name.length === 0)) {
       toast.error("Semua baris dompet harus memiliki nama.");
@@ -242,7 +249,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dompet</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Kelola saldo Cash, Bank, QRIS / E-Wallet, dan lakukan transfer antar dompet.
+            Buat dompet sesuai kebutuhanmu, bagi saldo, dan lakukan transfer antar dompet.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -256,48 +263,54 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
             <Split className="h-4 w-4" />
             <span>Bagi Saldo</span>
           </Button>
-          <Button onClick={() => openCreate("cash")}>
+          <Button onClick={openCreate}>
             <Plus className="h-4 w-4" />
             <span>Tambah Dompet</span>
           </Button>
         </div>
       </div>
 
-      {/* Summary Strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Dynamic Summary Strip */}
+      {activeWallets.length === 0 ? (
         <Card>
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground">Total Saldo Aktif</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight text-foreground tabular-nums">
-              {formatCurrency(totals.all)}
-            </p>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Total Saldo Aktif</p>
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                {formatCurrency(0)}
+              </p>
+            </div>
+            <span className="text-xs text-muted-foreground">Belum ada dompet aktif</span>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground">Dompet Cash</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight text-foreground tabular-nums">
-              {formatCurrency(totals.cash)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground">Rekening Bank</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight text-foreground tabular-nums">
-              {formatCurrency(totals.bank)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground">QRIS & E-Wallet</p>
-            <p className="mt-1.5 text-xl font-semibold tracking-tight text-foreground tabular-nums">
-              {formatCurrency(totals.qris)}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">Total Saldo Aktif</p>
+              <p className="mt-1.5 text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                {formatCurrency(totalBalance)}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">Jumlah Dompet</p>
+              <p className="mt-1.5 text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                {activeWallets.length} dompet aktif
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">Saldo Tertinggi</p>
+              <p className="mt-1.5 truncate text-xl font-semibold tracking-tight text-foreground tabular-nums">
+                {topWallet ? `${topWallet.name} · ${formatCurrency(Number(topWallet.balance))}` : "-"}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Filter Active vs Archived */}
       {archivedWallets.length > 0 && (
@@ -333,97 +346,101 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
           description={
             showArchived
               ? "Dompet yang kamu arsipkan akan tampil di sini."
-              : "Bagi uangmu ke dompet terpisah — misalnya Rp 200.000 di Cash dan Rp 50.000 di QRIS. Buat beberapa dompet sekaligus atau satu per satu."
+              : "Bebas buat dompet apa saja sesuai cara kamu membagi uang — misalnya Cash, QRIS, Bank, GoPay, Dana Darurat, atau Tabungan."
           }
           action={
             !showArchived ? (
-              <div className="flex flex-col items-center gap-3">
-                <Button onClick={openBatchModal}>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button onClick={openCreate}>
+                  <Plus className="h-4 w-4" />
+                  <span>Tambah Dompet</span>
+                </Button>
+                <Button variant="outline" onClick={openBatchModal}>
                   <Split className="h-4 w-4" />
                   <span>Bagi Saldo ke Beberapa Dompet</span>
                 </Button>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => openCreate("cash")}>
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>+ Cash</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => openCreate("qris")}>
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>+ QRIS / E-Wallet</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => openCreate("bank")}>
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>+ Bank</span>
-                  </Button>
-                </div>
               </div>
             ) : undefined
           }
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {displayedWallets.map((w) => (
-            <Card key={w.id} className="overflow-hidden">
-              <div className="h-1 w-full" style={{ backgroundColor: w.color }} />
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle"
-                      style={{ color: w.color }}
-                    >
-                      <DynamicIcon name={w.icon} className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-foreground">{w.name}</h3>
-                      <Badge className="mt-1">{WALLET_TYPE_LABEL[w.type]}</Badge>
+          {displayedWallets.map((w) => {
+            const bal = Number(w.balance);
+            const sharePct =
+              !w.is_archived && totalBalance > 0 && bal > 0
+                ? Math.round((bal / totalBalance) * 100)
+                : null;
+
+            return (
+              <Card key={w.id} className="overflow-hidden">
+                <div className="h-1 w-full" style={{ backgroundColor: w.color }} />
+                <CardContent className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle"
+                        style={{ color: w.color }}
+                      >
+                        <DynamicIcon name={w.icon} className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-semibold text-foreground">{w.name}</h3>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {w.is_archived
+                            ? "Diarsipkan"
+                            : sharePct !== null
+                              ? `${sharePct}% dari total saldo`
+                              : "Dompet aktif"}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-5">
-                  <p className="text-xs text-muted-foreground">Saldo saat ini</p>
-                  <p
-                    className={cn(
-                      "mt-0.5 text-2xl font-semibold tracking-tight tabular-nums",
-                      Number(w.balance) < 0 ? "text-expense" : "text-foreground"
-                    )}
-                  >
-                    {formatCurrency(Number(w.balance))}
-                  </p>
-                </div>
+                  <div className="mt-5">
+                    <p className="text-xs text-muted-foreground">Saldo saat ini</p>
+                    <p
+                      className={cn(
+                        "mt-0.5 text-2xl font-semibold tracking-tight tabular-nums",
+                        bal < 0 ? "text-expense" : "text-foreground"
+                      )}
+                    >
+                      {formatCurrency(bal)}
+                    </p>
+                  </div>
 
-                <div className="mt-5 flex items-center justify-end gap-1.5 border-t border-border pt-3">
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(w)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    <span>Edit</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(w)}>
-                    {w.is_archived ? (
-                      <>
-                        <ArchiveRestore className="h-3.5 w-3.5" />
-                        <span>Aktifkan</span>
-                      </>
-                    ) : (
-                      <>
-                        <Archive className="h-3.5 w-3.5" />
-                        <span>Arsip</span>
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(w)}
-                    className="text-expense hover:text-expense"
-                    aria-label={`Hapus dompet ${w.name}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  <div className="mt-5 flex items-center justify-end gap-1.5 border-t border-border pt-3">
+                    <Button variant="ghost" size="sm" onClick={() => openEdit(w)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Edit</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(w)}>
+                      {w.is_archived ? (
+                        <>
+                          <ArchiveRestore className="h-3.5 w-3.5" />
+                          <span>Aktifkan</span>
+                        </>
+                      ) : (
+                        <>
+                          <Archive className="h-3.5 w-3.5" />
+                          <span>Arsip</span>
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDelete(w)}
+                      className="text-expense hover:text-expense"
+                      aria-label={`Hapus dompet ${w.name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -432,63 +449,54 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? "Edit Dompet" : "Tambah Dompet Baru"}
-        description="Atur jenis dompet, nama, nominal uang, dan penanda visualnya."
+        description="Bebas tentukan nama dompet, nominal uang, ikon, dan warna sesuai kebutuhanmu."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label>Jenis Dompet</Label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {WALLET_TYPES_ORDER.map((walletType) => {
-                const preset = WALLET_PRESETS[walletType];
-                const active = type === walletType;
-                return (
+            <Label htmlFor="wallet-name">Nama Dompet</Label>
+            <Input
+              id="wallet-name"
+              required
+              maxLength={60}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Contoh: Cash, QRIS, BCA, GoPay, Dana Darurat"
+            />
+            {!editing && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">Saran cepat:</span>
+                {QUICK_NAME_SUGGESTIONS.map((item) => (
                   <button
-                    key={walletType}
+                    key={item.name}
                     type="button"
-                    onClick={() => handleSelectSingleType(walletType)}
-                    className={cn(
-                      "flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors",
-                      active
-                        ? "border-brand bg-brand-subtle text-brand"
-                        : "border-border bg-surface-subtle text-muted-foreground hover:text-foreground"
-                    )}
+                    onClick={() => {
+                      setName(item.name);
+                      setIcon(item.icon);
+                      setColor(item.color);
+                    }}
+                    className="cursor-pointer rounded-md border border-border bg-surface-subtle px-2 py-1 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground"
                   >
-                    <DynamicIcon name={preset.icon} className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{preset.label}</span>
+                    {item.name}
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="wallet-name">Nama Dompet</Label>
-              <Input
-                id="wallet-name"
-                required
-                maxLength={60}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Contoh: Cash Harian, QRIS GoPay, BCA"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="wallet-balance">
-                {editing ? "Saldo Saat Ini" : "Nominal Uang (Saldo Awal)"}
-              </Label>
-              <CurrencyInput
-                id="wallet-balance"
-                value={balance}
-                onChange={setBalance}
-              />
-            </div>
+          <div>
+            <Label htmlFor="wallet-balance">
+              {editing ? "Saldo Saat Ini" : "Nominal Uang (Saldo Awal)"}
+            </Label>
+            <CurrencyInput
+              id="wallet-balance"
+              value={balance}
+              onChange={setBalance}
+            />
           </div>
 
           <div>
             <Label>Ikon</Label>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {WALLET_ICONS.map((item) => (
                 <button
                   key={item.key}
@@ -543,7 +551,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
         open={batchModalOpen}
         onClose={() => setBatchModalOpen(false)}
         title="Bagi Saldo ke Beberapa Dompet"
-        description="Buat beberapa dompet sekaligus dan masukkan nominal uangnya masing-masing."
+        description="Buat dompet bebas sesuai kebutuhanmu dan masukkan nominal uangnya masing-masing."
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleBatchSubmit} className="space-y-4">
@@ -575,7 +583,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label htmlFor={`batch-name-${row.id}`}>Nama Dompet</Label>
                     <Input
@@ -584,24 +592,12 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
                       maxLength={60}
                       value={row.name}
                       onChange={(e) => updateBatchRow(row.id, { name: e.target.value })}
-                      placeholder="Contoh: Cash, QRIS, BCA"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor={`batch-type-${row.id}`}>Jenis</Label>
-                    <Select
-                      id={`batch-type-${row.id}`}
-                      value={row.type}
-                      onChange={(e) =>
-                        updateBatchRow(row.id, { type: e.target.value as WalletType })
+                      placeholder={
+                        index === 0
+                          ? "Contoh: Cash"
+                          : "Contoh: QRIS / GoPay / Tabungan"
                       }
-                    >
-                      <option value="cash">Cash / Tunai</option>
-                      <option value="qris">QRIS / E-Wallet</option>
-                      <option value="bank">Rekening Bank</option>
-                      <option value="other">Lainnya</option>
-                    </Select>
+                    />
                   </div>
 
                   <div>
@@ -620,7 +616,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => setBatchRows((prev) => [...prev, makeBatchRow("bank", "")])}
+            onClick={() => setBatchRows((prev) => [...prev, makeBatchRow(prev.length)])}
             disabled={batchRows.length >= 20}
             className="w-full"
           >

@@ -281,7 +281,7 @@ export default async function DashboardPage() {
                   Dompet kamu masih kosong
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Buat dompet Cash, QRIS, atau Bank lalu masukkan nominal uangmu.
+                  Bebas buat dompet apa saja (Cash, QRIS, Bank, Tabungan, dll.) lalu masukkan nominal uangmu.
                 </p>
               </div>
               <Link

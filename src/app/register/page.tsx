@@ -30,7 +30,7 @@ export default function RegisterPage() {
                 Buat akun MoneyMind
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Buat akun gratis, lalu bagi uangmu ke dompet Cash, QRIS, atau Bank sesuai kebutuhan.
+                Buat akun gratis, lalu bebas atur dompet dan bagi saldomu sesuai kebutuhan.
               </p>
             </div>
 

@@ -51,13 +51,18 @@ const ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export const WALLET_ICONS = [
-  { key: "banknote", label: "Cash" },
-  { key: "landmark", label: "Bank" },
-  { key: "qr-code", label: "QRIS" },
   { key: "wallet", label: "Dompet" },
-  { key: "credit-card", label: "Kartu" },
+  { key: "banknote", label: "Tunai" },
+  { key: "qr-code", label: "QRIS" },
+  { key: "landmark", label: "Bank" },
   { key: "smartphone", label: "E-Wallet" },
+  { key: "credit-card", label: "Kartu" },
   { key: "piggy-bank", label: "Tabungan" },
+  { key: "trending-up", label: "Investasi" },
+  { key: "briefcase", label: "Usaha" },
+  { key: "home", label: "Rumah" },
+  { key: "gift", label: "Dana Khusus" },
+  { key: "tag", label: "Lainnya" },
 ];
 
 export const CATEGORY_ICONS = [
