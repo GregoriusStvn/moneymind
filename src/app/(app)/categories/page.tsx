@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/types/database";
+import { DbErrorBanner, type DbQueryIssue } from "@/components/ui/db-error-banner";
 import { CategoriesManager } from "@/components/categories/categories-manager";
 
 export const metadata: Metadata = {
@@ -13,12 +15,26 @@ export default async function CategoriesPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: categories } = await supabase
+  if (!user) {
+    redirect("/login");
+  }
+
+  const { data: categories, error: categoriesError } = await supabase
     .from("categories")
     .select("*")
-    .eq("user_id", user!.id)
+    .eq("user_id", user.id)
     .order("type", { ascending: true })
     .order("name", { ascending: true });
 
-  return <CategoriesManager categories={(categories as Category[]) ?? []} />;
+  const dbIssues: DbQueryIssue[] = [];
+  if (categoriesError) {
+    dbIssues.push({ source: "Kategori", message: categoriesError.message });
+  }
+
+  return (
+    <div className="space-y-4">
+      <DbErrorBanner issues={dbIssues} />
+      <CategoriesManager categories={(categories as Category[]) ?? []} />
+    </div>
+  );
 }

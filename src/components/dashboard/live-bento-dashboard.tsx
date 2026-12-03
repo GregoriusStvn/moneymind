@@ -318,7 +318,12 @@ export function LiveBentoDashboard({
 
           <div className="mt-2 flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[27px] leading-[31px] font-normal tabular-nums tracking-[-0.03em] text-[var(--mm-ink)]">
+              <p
+                className={cn(
+                  "text-[27px] leading-[31px] font-normal tabular-nums tracking-[-0.03em]",
+                  totalBalance < 0 ? "text-expense" : "text-[var(--mm-ink)]"
+                )}
+              >
                 {formatCurrency(totalBalance)}
               </p>
               <p
@@ -940,7 +945,14 @@ export function LiveBentoDashboard({
               <div className="mt-auto pt-2 space-y-1">
                 {topWallets.map((w) => {
                   const bal = Number(w.balance);
-                  const share = totalBalance > 0 ? Math.max(0, Math.round((bal / totalBalance) * 100)) : 0;
+                  const positiveSum = topWallets.reduce(
+                    (s, item) => s + Math.max(0, Number(item.balance)),
+                    0
+                  );
+                  const share =
+                    positiveSum > 0 && bal > 0
+                      ? Math.round((bal / positiveSum) * 100)
+                      : 0;
                   const active = selectedWalletId === w.id;
                   return (
                     <button
@@ -974,7 +986,12 @@ export function LiveBentoDashboard({
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <p className="text-[12.5px] font-medium leading-4 tabular-nums text-[var(--mm-ink)]">
+                        <p
+                          className={cn(
+                            "text-[12.5px] font-medium leading-4 tabular-nums",
+                            bal < 0 ? "text-expense" : "text-[var(--mm-ink)]"
+                          )}
+                        >
                           {formatCurrency(bal)}
                         </p>
                         <p className="text-[10.5px] leading-3.5 tabular-nums text-[var(--mm-ink-muted)]">

@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { formatDbError } from "@/lib/supabase/queries";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Masukkan alamat email yang valid."),
@@ -23,6 +25,23 @@ const forgotSchema = z.object({
 export interface AuthActionState {
   error?: string;
   success?: string;
+}
+
+async function resolveSiteUrl(): Promise<string> {
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
+  }
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin && origin.startsWith("http")) {
+    return origin.replace(/\/+$/, "");
+  }
+  const host = h.get("x-forwarded-host") || h.get("host");
+  const proto = h.get("x-forwarded-proto") || "http";
+  if (host) {
+    return `${proto}://${host}`;
+  }
+  return "http://localhost:3000";
 }
 
 export async function loginAction(
@@ -79,7 +98,7 @@ export async function registerAction(
   }
 
   const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = await resolveSiteUrl();
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -121,7 +140,7 @@ export async function forgotPasswordAction(
   }
 
   const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = await resolveSiteUrl();
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${siteUrl}/auth/callback?next=/settings`,
@@ -156,13 +175,21 @@ export async function updateProfileAction(fullName: string) {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Sesi berakhir. Silakan login kembali." };
 
-  const { error } = await supabase
+  const { error: profileError } = await supabase
     .from("profiles")
     .upsert({ id: user.id, full_name: trimmed }, { onConflict: "id" });
 
-  if (error) return { error: error.message };
+  if (profileError) {
+    return { error: formatDbError(profileError, "Gagal menyimpan profil.") };
+  }
 
-  await supabase.auth.updateUser({ data: { full_name: trimmed } });
+  const { error: authError } = await supabase.auth.updateUser({
+    data: { full_name: trimmed },
+  });
+  if (authError) {
+    return { error: authError.message };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }

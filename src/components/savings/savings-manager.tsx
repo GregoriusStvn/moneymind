@@ -78,9 +78,18 @@ export function SavingsManager({ goals, wallets }: SavingsManagerProps) {
 
   const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error("Nama target tabungan wajib diisi.");
+      return;
+    }
+    if (targetAmount <= 0) {
+      toast.error("Nominal target tabungan harus lebih dari Rp 0.");
+      return;
+    }
     setSavingGoal(true);
     const payload = {
-      name,
+      name: trimmedName,
       targetAmount,
       deadline: deadline || null,
       color,
@@ -193,7 +202,7 @@ export function SavingsManager({ goals, wallets }: SavingsManagerProps) {
           {goals.map((g) => {
             const current = Number(g.current_amount);
             const target = Number(g.target_amount);
-            const pct = Math.min(100, Math.round((current / target) * 100));
+            const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
             const remaining = Math.max(0, target - current);
             const isCompleted = g.status === "completed" || current >= target;
 
@@ -382,6 +391,11 @@ export function SavingsManager({ goals, wallets }: SavingsManagerProps) {
                   </option>
                 ))}
               </Select>
+              {activeWallets.length === 0 && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Belum ada dompet aktif. Setoran tetap dapat dicatat tanpa memotong saldo dompet.
+                </p>
+              )}
             </div>
 
             <div>

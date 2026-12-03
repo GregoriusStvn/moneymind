@@ -15,19 +15,26 @@ const initialState: AuthActionState = {};
 function LoginForm() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") ?? "/";
+  const callbackError = searchParams.get("error");
   const [state, formAction, pending] = useActionState(loginAction, initialState);
   const [showPassword, setShowPassword] = useState(false);
+
+  const errorMessage =
+    state.error ??
+    (callbackError === "auth_callback_failed"
+      ? "Tautan verifikasi atau pemulihan tidak valid atau sudah kedaluwarsa. Silakan coba lagi."
+      : undefined);
 
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={nextPath} />
 
-      {state.error && (
+      {errorMessage && (
         <div
           role="alert"
           className="rounded-lg border border-expense-border bg-expense-bg px-3.5 py-2.5 text-sm text-expense"
         >
-          {state.error}
+          {errorMessage}
         </div>
       )}
 

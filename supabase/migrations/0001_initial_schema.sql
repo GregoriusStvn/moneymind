@@ -586,3 +586,37 @@ begin
   where id = p_debt_id and user_id = v_uid;
 end;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 6. EXPLICIT GRANTS FOR SUPABASE API ROLES (anon, authenticated)
+-- -----------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on table
+  public.profiles,
+  public.wallets,
+  public.categories,
+  public.transactions,
+  public.budgets,
+  public.savings_goals,
+  public.savings_contributions,
+  public.debts,
+  public.debt_payments
+to authenticated;
+
+grant usage, select on all sequences in schema public to authenticated;
+
+grant execute on function public.create_transaction(text, bigint, uuid, uuid, uuid, text, date) to authenticated;
+grant execute on function public.update_transaction(uuid, text, bigint, uuid, uuid, uuid, text, date) to authenticated;
+grant execute on function public.delete_transaction(uuid) to authenticated;
+grant execute on function public.add_savings_contribution(uuid, bigint, uuid, text, date) to authenticated;
+grant execute on function public.record_debt_payment(uuid, bigint, uuid, text, date) to authenticated;
+
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to authenticated;
+
+alter default privileges in schema public
+  grant usage, select on sequences to authenticated;
+
+alter default privileges in schema public
+  grant execute on functions to authenticated;

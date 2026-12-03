@@ -87,6 +87,8 @@ export function TransactionsManager({
     return { income, expense, net: income - expense };
   }, [filtered]);
 
+  const hasInvalidDateRange = Boolean(startDate && endDate && startDate > endDate);
+
   const hasFilters =
     search ||
     typeFilter !== "all" ||
@@ -238,6 +240,12 @@ export function TransactionsManager({
               onChange={(e) => setEndDate(e.target.value)}
             />
           </div>
+
+          {hasInvalidDateRange && (
+            <p role="alert" className="mt-3 text-xs font-medium text-expense">
+              Rentang tanggal tidak valid: &quot;Dari tanggal&quot; lebih besar dari &quot;Sampai tanggal&quot;.
+            </p>
+          )}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">

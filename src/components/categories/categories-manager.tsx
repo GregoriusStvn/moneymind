@@ -53,8 +53,13 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error("Nama kategori wajib diisi.");
+      return;
+    }
     setSaving(true);
-    const payload = { name, type, icon, color };
+    const payload = { name: trimmedName, type, icon, color };
     const res = editing
       ? await updateCategoryAction(editing.id, payload)
       : await createCategoryAction(payload);
@@ -72,7 +77,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
   const handleDelete = async (cat: Category) => {
     if (
       !window.confirm(
-        `Hapus kategori "${cat.name}"? Transaksi lama tetap aman dan akan berstatus tanpa kategori.`
+        `Hapus kategori "${cat.name}"? Anggaran bulanan yang memakai kategori ini akan ikut terhapus, sedangkan riwayat transaksi lama tetap aman tanpa kategori.`
       )
     ) {
       return;

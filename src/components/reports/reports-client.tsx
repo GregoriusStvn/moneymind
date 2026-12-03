@@ -105,8 +105,13 @@ export function ReportsClient({ transactions, wallets, userName }: ReportsClient
     try {
       const headers = ["Tanggal", "Tipe", "Kategori", "Dompet", "Tujuan Transfer", "Nominal (IDR)", "Catatan"];
       const escapeCell = (val: string | number) => {
-        const str = String(val ?? "");
-        return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+        if (typeof val === "number") return String(val);
+        let str = String(val ?? "");
+        // Prevent CSV formula injection when opened in Excel/Sheets
+        if (/^[=+\-@\t\r]/.test(str)) {
+          str = `'${str}`;
+        }
+        return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
       };
       const rows = filtered.map((tx) => [
         tx.transaction_date,
@@ -374,6 +379,12 @@ export function ReportsClient({ transactions, wallets, userName }: ReportsClient
               </Select>
             </div>
           </div>
+
+          {startDate && endDate && startDate > endDate && (
+            <p role="alert" className="text-xs font-medium text-expense">
+              Rentang tanggal tidak valid: &quot;Dari Tanggal&quot; lebih besar dari &quot;Sampai Tanggal&quot;.
+            </p>
+          )}
         </CardContent>
       </Card>
 

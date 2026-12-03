@@ -77,10 +77,19 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedPerson = personName.trim();
+    if (!trimmedPerson) {
+      toast.error("Nama pihak wajib diisi.");
+      return;
+    }
+    if (totalAmount <= 0) {
+      toast.error("Total nominal harus lebih dari Rp 0.");
+      return;
+    }
     setSavingCreate(true);
     const res = await createDebtAction({
       type,
-      personName,
+      personName: trimmedPerson,
       totalAmount,
       dueDate: dueDate || null,
       note: note.trim() || null,
@@ -99,6 +108,10 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
     e.preventDefault();
     if (!payingDebt || payAmount <= 0) {
       toast.error("Masukkan nominal pembayaran.");
+      return;
+    }
+    if (payAmount > Number(payingDebt.remaining_amount)) {
+      toast.error("Nominal pembayaran melebihi sisa tagihan.");
       return;
     }
     setSavingPay(true);
@@ -224,7 +237,7 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
             const total = Number(d.total_amount);
             const remaining = Number(d.remaining_amount);
             const paid = total - remaining;
-            const pct = Math.min(100, Math.round((paid / total) * 100));
+            const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
             const isPaid = d.status === "paid" || remaining === 0;
 
             return (
@@ -434,6 +447,11 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
                   </option>
                 ))}
               </Select>
+              {activeWallets.length === 0 && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Belum ada dompet aktif. Pembayaran tetap tercatat tanpa mengubah saldo dompet.
+                </p>
+              )}
             </div>
             <div>
               <Label htmlFor="pay-date">Tanggal</Label>

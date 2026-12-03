@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import type { Category, Transaction, TransactionType, Wallet } from "@/types/database";
@@ -30,6 +32,7 @@ function TransactionModalForm({
   editing,
   defaultType = "expense",
 }: Omit<TransactionModalProps, "open">) {
+  const router = useRouter();
   const activeWallets = useMemo(
     () =>
       wallets.filter(
@@ -116,6 +119,7 @@ function TransactionModalForm({
     }
 
     toast.success(editing ? "Transaksi berhasil diperbarui." : "Transaksi berhasil dicatat.");
+    router.refresh();
     onClose();
   };
 
@@ -153,6 +157,8 @@ function TransactionModalForm({
     );
   }
 
+  const needsSecondWallet = type === "transfer" && activeWallets.length < 2;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
@@ -177,6 +183,19 @@ function TransactionModalForm({
         })}
       </div>
 
+      {needsSecondWallet && (
+        <div
+          role="status"
+          className="rounded-xl border border-warning-border bg-warning-bg px-3.5 py-2.5 text-xs text-warning"
+        >
+          Transfer antar dompet membutuhkan minimal 2 dompet aktif.{" "}
+          <Link href="/wallets" onClick={onClose} className="font-semibold underline">
+            Tambah dompet
+          </Link>{" "}
+          terlebih dahulu.
+        </div>
+      )}
+
       <div>
         <Label htmlFor="tx-amount">Nominal</Label>
         <CurrencyInput
@@ -196,7 +215,14 @@ function TransactionModalForm({
           <Select
             id="tx-wallet"
             value={walletId}
-            onChange={(e) => setWalletId(e.target.value)}
+            onChange={(e) => {
+              const nextWalletId = e.target.value;
+              setWalletId(nextWalletId);
+              if (type === "transfer" && toWalletId === nextWalletId) {
+                const alt = activeWallets.find((w) => w.id !== nextWalletId);
+                setToWalletId(alt?.id ?? "");
+              }
+            }}
             required
           >
             {activeWallets.map((w) => (
@@ -214,10 +240,11 @@ function TransactionModalForm({
               id="tx-to-wallet"
               value={toWalletId}
               onChange={(e) => setToWalletId(e.target.value)}
+              disabled={needsSecondWallet}
               required
             >
               <option value="" disabled>
-                Pilih dompet tujuan
+                {needsSecondWallet ? "Minimal 2 dompet aktif" : "Pilih dompet tujuan"}
               </option>
               {activeWallets
                 .filter((w) => w.id !== walletId)
@@ -281,7 +308,7 @@ function TransactionModalForm({
         <Button type="button" variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={saving} disabled={needsSecondWallet}>
           {editing ? "Simpan Perubahan" : "Simpan Transaksi"}
         </Button>
       </div>

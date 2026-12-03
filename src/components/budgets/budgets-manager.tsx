@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -186,7 +187,7 @@ export function BudgetsManager({
           {budgets.map((b) => {
             const spent = spentByCategory[b.category_id] ?? 0;
             const limit = Number(b.amount_limit);
-            const rawPct = Math.round((spent / limit) * 100);
+            const rawPct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
             const barPct = Math.min(100, rawPct);
             const isOver = spent > limit;
             const isWarn = !isOver && rawPct >= 80;
@@ -267,42 +268,62 @@ export function BudgetsManager({
         title="Atur Batas Anggaran"
         description={`Periode ${formatMonthYear(month, year)}`}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="budget-category">Kategori Pengeluaran</Label>
-            <Select
-              id="budget-category"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              required
-            >
-              {expenseCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+        {expenseCategories.length === 0 ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Belum ada kategori pengeluaran. Tambahkan minimal satu kategori pengeluaran terlebih dahulu sebelum mengatur anggaran bulanan.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+                Tutup
+              </Button>
+              <Link
+                href="/categories"
+                onClick={() => setModalOpen(false)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground transition-colors hover:bg-brand-hover"
+              >
+                Kelola Kategori
+              </Link>
+            </div>
           </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="budget-category">Kategori Pengeluaran</Label>
+              <Select
+                id="budget-category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                required
+              >
+                {expenseCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
-          <div>
-            <Label htmlFor="budget-limit">Batas Maksimal Bulan Ini</Label>
-            <CurrencyInput
-              id="budget-limit"
-              value={amountLimit}
-              onChange={setAmountLimit}
-              required
-            />
-          </div>
+            <div>
+              <Label htmlFor="budget-limit">Batas Maksimal Bulan Ini</Label>
+              <CurrencyInput
+                id="budget-limit"
+                value={amountLimit}
+                onChange={setAmountLimit}
+                required
+              />
+            </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-              Batal
-            </Button>
-            <Button type="submit" loading={saving}>
-              Simpan Anggaran
-            </Button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" loading={saving}>
+                Simpan Anggaran
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

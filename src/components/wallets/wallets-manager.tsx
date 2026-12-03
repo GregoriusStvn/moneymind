@@ -160,10 +160,19 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error("Nama dompet wajib diisi.");
+      return;
+    }
+    if (!editing && balance < 0) {
+      toast.error("Saldo awal dompet tidak boleh negatif.");
+      return;
+    }
     setSaving(true);
     const payload = {
-      name,
-      type: inferWalletType(name, icon),
+      name: trimmedName,
+      type: inferWalletType(trimmedName, icon),
       balance,
       icon,
       color,
@@ -203,6 +212,10 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
 
     if (cleaned.some((row) => row.name.length === 0)) {
       toast.error("Semua baris dompet harus memiliki nama.");
+      return;
+    }
+    if (cleaned.some((row) => row.balance < 0)) {
+      toast.error("Nominal saldo dompet tidak boleh negatif.");
       return;
     }
 
@@ -346,7 +359,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
           description={
             showArchived
               ? "Dompet yang kamu arsipkan akan tampil di sini."
-              : "Bebas buat dompet apa saja sesuai cara kamu membagi uang — misalnya Cash, QRIS, Bank, GoPay, Dana Darurat, atau Tabungan."
+              : "Bebas buat dompet apa saja sesuai cara kamu membagi uang, misalnya Cash, QRIS, Bank, GoPay, Dana Darurat, atau Tabungan."
           }
           action={
             !showArchived ? (

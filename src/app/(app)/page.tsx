@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllSupabaseRows, getJakartaDateParts } from "@/lib/supabase/queries";
 import type {
   Budget,
   Category,
@@ -9,6 +11,7 @@ import type {
   Wallet,
 } from "@/types/database";
 import { formatMonthYear } from "@/lib/format";
+import { DbErrorBanner, type DbQueryIssue } from "@/components/ui/db-error-banner";
 import {
   LiveBentoDashboard,
   type LiveBudgetItem,
@@ -22,6 +25,15 @@ export const metadata: Metadata = {
 
 const CAPSULE_HUES = ["#2563EB", "#818CF8", "#60A5FA", "#65A30D"];
 const TOTAL_CAPSULES = 32;
+
+interface SixMonthTxRow {
+  id: string;
+  type: Transaction["type"];
+  amount: number;
+  transaction_date: string;
+  category_id: string | null;
+  category: { id: string; name: string; color: string } | null;
+}
 
 function allocateCapsules(amounts: number[]): number[] {
   const total = amounts.reduce((sum, v) => sum + v, 0);
@@ -66,10 +78,12 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const now = new Date();
-  const currentMonth = now.getMonth() + 1;
-  const currentYear = now.getFullYear();
-  const currentMonthPrefix = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+  if (!user) {
+    redirect("/login");
+  }
+
+  const { year: currentYear, month: currentMonth, monthPrefix: currentMonthPrefix } =
+    getJakartaDateParts();
 
   const prevDate = new Date(currentYear, currentMonth - 2, 1);
   const prevMonthPrefix = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
@@ -78,26 +92,26 @@ export default async function DashboardPage() {
   const sixMonthsStart = `${sixMonthsAgo.getFullYear()}-${String(sixMonthsAgo.getMonth() + 1).padStart(2, "0")}-01`;
 
   const [
-    { data: profile },
-    { data: walletsRaw },
-    { data: categoriesRaw },
-    { data: recentTxRaw },
-    { data: sixMonthTxRaw },
-    { data: budgetsRaw },
-    { data: savingsRaw },
-    { data: debtsRaw },
+    { data: profile, error: profileError },
+    { data: walletsRaw, error: walletsError },
+    { data: categoriesRaw, error: categoriesError },
+    { data: recentTxRaw, error: recentTxError },
+    sixMonthRes,
+    { data: budgetsRaw, error: budgetsError },
+    { data: savingsRaw, error: savingsError },
+    { data: debtsRaw, error: debtsError },
   ] = await Promise.all([
-    supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     supabase
       .from("wallets")
       .select("*")
-      .eq("user_id", user!.id)
+      .eq("user_id", user.id)
       .eq("is_archived", false)
       .order("created_at", { ascending: true }),
     supabase
       .from("categories")
       .select("*")
-      .eq("user_id", user!.id)
+      .eq("user_id", user.id)
       .order("type", { ascending: true })
       .order("name", { ascending: true }),
     supabase
@@ -110,44 +124,65 @@ export default async function DashboardPage() {
         category:categories(id, name, type, color, icon)
       `
       )
-      .eq("user_id", user!.id)
+      .eq("user_id", user.id)
       .order("transaction_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(30),
-    supabase
-      .from("transactions")
-      .select(
+    fetchAllSupabaseRows<SixMonthTxRow>(
+      (from, to) =>
+        supabase
+          .from("transactions")
+          .select(
+            `
+          id, type, amount, transaction_date, category_id,
+          category:categories(id, name, color)
         `
-        id, type, amount, transaction_date, category_id,
-        category:categories(id, name, color)
-      `
-      )
-      .eq("user_id", user!.id)
-      .gte("transaction_date", sixMonthsStart)
-      .neq("type", "transfer"),
+          )
+          .eq("user_id", user.id)
+          .gte("transaction_date", sixMonthsStart)
+          .neq("type", "transfer")
+          .order("transaction_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to) as unknown as PromiseLike<{
+          data: SixMonthTxRow[] | null;
+          error: { code?: string | null; message?: string | null } | null;
+        }>
+    ),
     supabase
       .from("budgets")
       .select("*, category:categories(id, name, color, icon)")
-      .eq("user_id", user!.id)
+      .eq("user_id", user.id)
       .eq("month", currentMonth)
       .eq("year", currentYear),
     supabase
       .from("savings_goals")
       .select("*")
-      .eq("user_id", user!.id)
+      .eq("user_id", user.id)
       .eq("status", "active")
       .order("created_at", { ascending: false }),
     supabase
       .from("debts")
       .select("*")
-      .eq("user_id", user!.id)
+      .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
+
+  const dbIssues: DbQueryIssue[] = [];
+  if (profileError) dbIssues.push({ source: "Profil", message: profileError.message });
+  if (walletsError) dbIssues.push({ source: "Dompet", message: walletsError.message });
+  if (categoriesError) dbIssues.push({ source: "Kategori", message: categoriesError.message });
+  if (recentTxError) dbIssues.push({ source: "Mutasi terbaru", message: recentTxError.message });
+  if (sixMonthRes.error) {
+    dbIssues.push({ source: "Arus kas 6 bulan", message: sixMonthRes.error.message ?? "Gagal memuat arus kas" });
+  }
+  if (budgetsError) dbIssues.push({ source: "Anggaran", message: budgetsError.message });
+  if (savingsError) dbIssues.push({ source: "Target tabungan", message: savingsError.message });
+  if (debtsError) dbIssues.push({ source: "Hutang & piutang", message: debtsError.message });
 
   const wallets = (walletsRaw as Wallet[]) ?? [];
   const categories = (categoriesRaw as Category[]) ?? [];
   const recentTransactions = (recentTxRaw as unknown as Transaction[]) ?? [];
-  const sixMonthTx = (sixMonthTxRaw as unknown as Transaction[]) ?? [];
+  const sixMonthTx = sixMonthRes.data ?? [];
   const budgetsRawTyped = (budgetsRaw as unknown as Budget[]) ?? [];
   const savings = (savingsRaw as SavingsGoal[]) ?? [];
   const debts = (debtsRaw as Debt[]) ?? [];
@@ -238,22 +273,25 @@ export default async function DashboardPage() {
 
   const monthLabel = formatMonthYear(currentMonth, currentYear);
   const firstName =
-    (profile?.full_name || user?.email?.split("@")[0] || "Pengguna").split(" ")[0];
+    (profile?.full_name || user.email?.split("@")[0] || "Pengguna").split(" ")[0];
 
   return (
-    <LiveBentoDashboard
-      firstName={firstName}
-      monthLabel={monthLabel}
-      wallets={wallets}
-      categories={categories}
-      recentTransactions={recentTransactions}
-      sixMonthSeries={Array.from(monthlyMap.values())}
-      categoryBreakdown={categoryBreakdown}
-      monthExpense={monthExpense}
-      prevMonthExpense={prevMonthExpense}
-      budgets={budgets}
-      savings={savings}
-      debts={debts}
-    />
+    <div className="space-y-3">
+      <DbErrorBanner issues={dbIssues} />
+      <LiveBentoDashboard
+        firstName={firstName}
+        monthLabel={monthLabel}
+        wallets={wallets}
+        categories={categories}
+        recentTransactions={recentTransactions}
+        sixMonthSeries={Array.from(monthlyMap.values())}
+        categoryBreakdown={categoryBreakdown}
+        monthExpense={monthExpense}
+        prevMonthExpense={prevMonthExpense}
+        budgets={budgets}
+        savings={savings}
+        debts={debts}
+      />
+    </div>
   );
 }

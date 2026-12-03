@@ -26,6 +26,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { DbErrorBanner, type DbQueryIssue } from "@/components/ui/db-error-banner";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
 
 interface AppShellProps {
@@ -35,6 +36,7 @@ interface AppShellProps {
   };
   wallets: Wallet[];
   categories: Category[];
+  dbIssues?: DbQueryIssue[];
   children: React.ReactNode;
 }
 
@@ -83,7 +85,7 @@ function HeaderThemeButton({ className }: { className?: string }) {
   );
 }
 
-export function AppShell({ user, wallets, categories, children }: AppShellProps) {
+export function AppShell({ user, wallets, categories, dbIssues = [], children }: AppShellProps) {
   const pathname = usePathname();
   const [quickTxOpen, setQuickTxOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -212,6 +214,7 @@ export function AppShell({ user, wallets, categories, children }: AppShellProps)
             : "max-w-6xl px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7"
         )}
       >
+        <DbErrorBanner issues={dbIssues} className="mb-4" />
         {children}
       </main>
 
