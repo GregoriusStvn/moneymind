@@ -35,3 +35,6 @@ next-env.d.ts
 *.keystore
 *.jks
 twa-manifest.json
+
+# Local agent skills
+.agents/
