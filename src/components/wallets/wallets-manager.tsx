@@ -7,12 +7,15 @@ import {
   ArrowLeftRight,
   Pencil,
   Plus,
+  Split,
   Trash2,
   Wallet as WalletIcon,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Category, Wallet, WalletType } from "@/types/database";
 import {
+  createMultipleWalletsAction,
   createWalletAction,
   deleteWalletAction,
   toggleArchiveWalletAction,
@@ -36,6 +39,39 @@ const WALLET_TYPE_LABEL: Record<WalletType, string> = {
   other: "Lainnya",
 };
 
+const WALLET_PRESETS: Record<
+  WalletType,
+  { label: string; icon: string; color: string; defaultName: string }
+> = {
+  cash: { label: "Cash", icon: "banknote", color: "#16A34A", defaultName: "Cash" },
+  qris: { label: "QRIS / E-Wallet", icon: "qr-code", color: "#7C3AED", defaultName: "QRIS" },
+  bank: { label: "Bank", icon: "landmark", color: "#2563EB", defaultName: "Bank" },
+  other: { label: "Lainnya", icon: "wallet", color: "#52525B", defaultName: "Dompet Lain" },
+};
+
+const WALLET_TYPES_ORDER: WalletType[] = ["cash", "qris", "bank", "other"];
+
+interface BatchWalletRow {
+  id: string;
+  name: string;
+  type: WalletType;
+  balance: number;
+  icon: string;
+  color: string;
+}
+
+function makeBatchRow(type: WalletType, nameOverride?: string): BatchWalletRow {
+  const preset = WALLET_PRESETS[type];
+  return {
+    id: crypto.randomUUID(),
+    name: nameOverride ?? preset.defaultName,
+    type,
+    balance: 0,
+    icon: preset.icon,
+    color: preset.color,
+  };
+}
+
 interface WalletsManagerProps {
   wallets: Wallet[];
   categories: Category[];
@@ -43,16 +79,20 @@ interface WalletsManagerProps {
 
 export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [editing, setEditing] = useState<Wallet | null>(null);
   const [showArchived, setShowArchived] = useState(false);
 
   const [name, setName] = useState("");
-  const [type, setType] = useState<WalletType>("bank");
+  const [type, setType] = useState<WalletType>("cash");
   const [balance, setBalance] = useState(0);
-  const [icon, setIcon] = useState("landmark");
-  const [color, setColor] = useState("#2563EB");
+  const [icon, setIcon] = useState("banknote");
+  const [color, setColor] = useState("#16A34A");
   const [saving, setSaving] = useState(false);
+
+  const [batchRows, setBatchRows] = useState<BatchWalletRow[]>([]);
+  const [savingBatch, setSavingBatch] = useState(false);
 
   const activeWallets = useMemo(() => wallets.filter((w) => !w.is_archived), [wallets]);
   const archivedWallets = useMemo(() => wallets.filter((w) => w.is_archived), [wallets]);
@@ -71,13 +111,19 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
     };
   }, [activeWallets]);
 
-  const openCreate = () => {
+  const batchTotal = useMemo(
+    () => batchRows.reduce((acc, row) => acc + (Number(row.balance) || 0), 0),
+    [batchRows]
+  );
+
+  const openCreate = (presetType: WalletType = "cash") => {
+    const preset = WALLET_PRESETS[presetType];
     setEditing(null);
-    setName("");
-    setType("bank");
+    setName(presetType === "other" ? "" : preset.defaultName);
+    setType(presetType);
     setBalance(0);
-    setIcon("landmark");
-    setColor("#2563EB");
+    setIcon(preset.icon);
+    setColor(preset.color);
     setModalOpen(true);
   };
 
@@ -89,6 +135,20 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
     setIcon(w.icon);
     setColor(w.color);
     setModalOpen(true);
+  };
+
+  const openBatchModal = () => {
+    setBatchRows([makeBatchRow("cash", "Cash"), makeBatchRow("qris", "QRIS")]);
+    setBatchModalOpen(true);
+  };
+
+  const handleSelectSingleType = (next: WalletType) => {
+    setType(next);
+    if (!editing) {
+      const preset = WALLET_PRESETS[next];
+      setIcon(preset.icon);
+      setColor(preset.color);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -107,6 +167,49 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
 
     toast.success(editing ? "Dompet diperbarui." : "Dompet baru ditambahkan.");
     setModalOpen(false);
+  };
+
+  const updateBatchRow = (id: string, patch: Partial<BatchWalletRow>) => {
+    setBatchRows((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        const nextRow = { ...row, ...patch };
+        if (patch.type && patch.type !== row.type) {
+          const preset = WALLET_PRESETS[patch.type];
+          nextRow.icon = preset.icon;
+          nextRow.color = preset.color;
+        }
+        return nextRow;
+      })
+    );
+  };
+
+  const handleBatchSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = batchRows.map((row) => ({
+      name: row.name.trim(),
+      type: row.type,
+      balance: row.balance,
+      icon: row.icon,
+      color: row.color,
+    }));
+
+    if (cleaned.some((row) => row.name.length === 0)) {
+      toast.error("Semua baris dompet harus memiliki nama.");
+      return;
+    }
+
+    setSavingBatch(true);
+    const res = await createMultipleWalletsAction(cleaned);
+    setSavingBatch(false);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+
+    toast.success(`${cleaned.length} dompet berhasil dibuat.`);
+    setBatchModalOpen(false);
   };
 
   const handleArchiveToggle = async (w: Wallet) => {
@@ -149,7 +252,11 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
               <span>Transfer</span>
             </Button>
           )}
-          <Button onClick={openCreate}>
+          <Button variant="outline" onClick={openBatchModal}>
+            <Split className="h-4 w-4" />
+            <span>Bagi Saldo</span>
+          </Button>
+          <Button onClick={() => openCreate("cash")}>
             <Plus className="h-4 w-4" />
             <span>Tambah Dompet</span>
           </Button>
@@ -226,14 +333,30 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
           description={
             showArchived
               ? "Dompet yang kamu arsipkan akan tampil di sini."
-              : "Tambahkan dompet Cash, Bank, atau QRIS untuk mulai mencatat keuangan."
+              : "Bagi uangmu ke dompet terpisah — misalnya Rp 200.000 di Cash dan Rp 50.000 di QRIS. Buat beberapa dompet sekaligus atau satu per satu."
           }
           action={
             !showArchived ? (
-              <Button onClick={openCreate}>
-                <Plus className="h-4 w-4" />
-                Tambah Dompet Pertama
-              </Button>
+              <div className="flex flex-col items-center gap-3">
+                <Button onClick={openBatchModal}>
+                  <Split className="h-4 w-4" />
+                  <span>Bagi Saldo ke Beberapa Dompet</span>
+                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => openCreate("cash")}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+ Cash</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => openCreate("qris")}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+ QRIS / E-Wallet</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => openCreate("bank")}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+ Bank</span>
+                  </Button>
+                </div>
+              </div>
             ) : undefined
           }
         />
@@ -304,53 +427,56 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
         </div>
       )}
 
-      {/* Create/Edit Wallet Modal */}
+      {/* Create/Edit Single Wallet Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? "Edit Dompet" : "Tambah Dompet Baru"}
-        description="Atur nama, jenis dompet, saldo, serta warna identitasnya."
+        description="Atur jenis dompet, nama, nominal uang, dan penanda visualnya."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="wallet-name">Nama Dompet</Label>
-            <Input
-              id="wallet-name"
-              required
-              maxLength={60}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: BCA Utama, GoPay, Dompet Harian"
-            />
+            <Label>Jenis Dompet</Label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {WALLET_TYPES_ORDER.map((walletType) => {
+                const preset = WALLET_PRESETS[walletType];
+                const active = type === walletType;
+                return (
+                  <button
+                    key={walletType}
+                    type="button"
+                    onClick={() => handleSelectSingleType(walletType)}
+                    className={cn(
+                      "flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition-colors",
+                      active
+                        ? "border-brand bg-brand-subtle text-brand"
+                        : "border-border bg-surface-subtle text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <DynamicIcon name={preset.icon} className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{preset.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="wallet-type">Jenis Dompet</Label>
-              <Select
-                id="wallet-type"
-                value={type}
-                onChange={(e) => {
-                  const next = e.target.value as WalletType;
-                  setType(next);
-                  if (!editing) {
-                    if (next === "cash") setIcon("banknote");
-                    else if (next === "bank") setIcon("landmark");
-                    else if (next === "qris") setIcon("qr-code");
-                    else setIcon("wallet");
-                  }
-                }}
-              >
-                <option value="cash">Cash / Tunai</option>
-                <option value="bank">Rekening Bank</option>
-                <option value="qris">QRIS / E-Wallet</option>
-                <option value="other">Lainnya</option>
-              </Select>
+              <Label htmlFor="wallet-name">Nama Dompet</Label>
+              <Input
+                id="wallet-name"
+                required
+                maxLength={60}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Contoh: Cash Harian, QRIS GoPay, BCA"
+              />
             </div>
 
             <div>
               <Label htmlFor="wallet-balance">
-                {editing ? "Saldo Saat Ini" : "Saldo Awal"}
+                {editing ? "Saldo Saat Ini" : "Nominal Uang (Saldo Awal)"}
               </Label>
               <CurrencyInput
                 id="wallet-balance"
@@ -408,6 +534,119 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
             <Button type="submit" loading={saving}>
               {editing ? "Simpan Perubahan" : "Simpan Dompet"}
             </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Multi-Wallet Split Allocation Modal */}
+      <Modal
+        open={batchModalOpen}
+        onClose={() => setBatchModalOpen(false)}
+        title="Bagi Saldo ke Beberapa Dompet"
+        description="Buat beberapa dompet sekaligus dan masukkan nominal uangnya masing-masing."
+        maxWidthClass="max-w-2xl"
+      >
+        <form onSubmit={handleBatchSubmit} className="space-y-4">
+          <div className="space-y-3">
+            {batchRows.map((row, index) => (
+              <div
+                key={row.id}
+                className="rounded-xl border border-border bg-surface-subtle p-3.5"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span
+                      className="inline-block h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: row.color }}
+                    />
+                    Dompet #{index + 1}
+                  </span>
+                  {batchRows.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBatchRows((prev) => prev.filter((item) => item.id !== row.id))
+                      }
+                      aria-label={`Hapus baris dompet ${index + 1}`}
+                      className="inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface hover:text-expense"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <Label htmlFor={`batch-name-${row.id}`}>Nama Dompet</Label>
+                    <Input
+                      id={`batch-name-${row.id}`}
+                      required
+                      maxLength={60}
+                      value={row.name}
+                      onChange={(e) => updateBatchRow(row.id, { name: e.target.value })}
+                      placeholder="Contoh: Cash, QRIS, BCA"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor={`batch-type-${row.id}`}>Jenis</Label>
+                    <Select
+                      id={`batch-type-${row.id}`}
+                      value={row.type}
+                      onChange={(e) =>
+                        updateBatchRow(row.id, { type: e.target.value as WalletType })
+                      }
+                    >
+                      <option value="cash">Cash / Tunai</option>
+                      <option value="qris">QRIS / E-Wallet</option>
+                      <option value="bank">Rekening Bank</option>
+                      <option value="other">Lainnya</option>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor={`batch-balance-${row.id}`}>Nominal Uang</Label>
+                    <CurrencyInput
+                      id={`batch-balance-${row.id}`}
+                      value={row.balance}
+                      onChange={(val) => updateBatchRow(row.id, { balance: val })}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setBatchRows((prev) => [...prev, makeBatchRow("bank", "")])}
+            disabled={batchRows.length >= 20}
+            className="w-full"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Tambah Baris Dompet</span>
+          </Button>
+
+          <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground">Total Uang Dibagi</p>
+              <p className="text-lg font-semibold text-foreground tabular-nums">
+                {formatCurrency(batchTotal)}
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setBatchModalOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" loading={savingBatch}>
+                Simpan Semua Dompet
+              </Button>
+            </div>
           </div>
         </form>
       </Modal>

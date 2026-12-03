@@ -12,6 +12,11 @@ const walletSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Warna tidak valid."),
 });
 
+const batchWalletsSchema = z
+  .array(walletSchema)
+  .min(1, "Tambahkan minimal 1 dompet.")
+  .max(20, "Maksimal 20 dompet dalam sekali simpan.");
+
 export async function createWalletAction(input: z.infer<typeof walletSchema>) {
   const parsed = walletSchema.safeParse(input);
   if (!parsed.success) {
@@ -32,6 +37,32 @@ export async function createWalletAction(input: z.infer<typeof walletSchema>) {
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
   return { success: true };
+}
+
+export async function createMultipleWalletsAction(
+  inputs: z.infer<typeof walletSchema>[]
+) {
+  const parsed = batchWalletsSchema.safeParse(inputs);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data pembagian dompet tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Sesi berakhir. Silakan login kembali." };
+
+  const rows = parsed.data.map((w) => ({
+    user_id: user.id,
+    ...w,
+  }));
+
+  const { error } = await supabase.from("wallets").insert(rows);
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  return { success: true, count: rows.length };
 }
 
 export async function updateWalletAction(

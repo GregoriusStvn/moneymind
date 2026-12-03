@@ -273,30 +273,51 @@ export default async function DashboardPage() {
             Kelola Dompet
           </Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {wallets.slice(0, 4).map((w) => (
-            <Link key={w.id} href="/wallets" className="block">
-              <Card className="transition-colors duration-150 hover:border-border-strong">
-                <CardContent className="flex items-center gap-3 p-4">
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle"
-                    style={{ color: w.color }}
-                  >
-                    <DynamicIcon name={w.icon} className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-muted-foreground">
-                      {w.name}
-                    </p>
-                    <p className="mt-0.5 truncate text-base font-semibold text-foreground tabular-nums">
-                      {formatCurrency(Number(w.balance))}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
+        {wallets.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  Dompet kamu masih kosong
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Buat dompet Cash, QRIS, atau Bank lalu masukkan nominal uangmu.
+                </p>
+              </div>
+              <Link
+                href="/wallets"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground transition-colors hover:bg-brand-hover"
+              >
+                Buat Dompet
+              </Link>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {wallets.slice(0, 4).map((w) => (
+              <Link key={w.id} href="/wallets" className="block">
+                <Card className="transition-colors duration-150 hover:border-border-strong">
+                  <CardContent className="flex items-center gap-3 p-4">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-subtle"
+                      style={{ color: w.color }}
+                    >
+                      <DynamicIcon name={w.icon} className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-muted-foreground">
+                        {w.name}
+                      </p>
+                      <p className="mt-0.5 truncate text-base font-semibold text-foreground tabular-nums">
+                        {formatCurrency(Number(w.balance))}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Analytics Charts */}

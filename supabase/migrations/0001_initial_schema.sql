@@ -258,12 +258,7 @@ begin
   )
   on conflict (id) do nothing;
 
-  -- Seed default wallets: Cash, Bank, QRIS
-  insert into public.wallets (user_id, name, type, balance, icon, color)
-  values
-    (new.id, 'Cash', 'cash', 0, 'banknote', '#16A34A'),
-    (new.id, 'Bank', 'bank', 0, 'landmark', '#2563EB'),
-    (new.id, 'QRIS', 'qris', 0, 'qr-code', '#7C3AED');
+  -- Wallets start empty by default so users can divide money into custom wallets (Cash, QRIS, Bank, etc.)
 
   -- Seed default expense categories
   insert into public.categories (user_id, name, type, icon, color, is_default)
