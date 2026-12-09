@@ -68,7 +68,7 @@ export default function RegisterPage() {
                     required
                     minLength={2}
                     maxLength={80}
-                    placeholder="Contoh: Gregorius"
+                    placeholder="Contoh: Budi Santoso"
                   />
                 </div>
 
