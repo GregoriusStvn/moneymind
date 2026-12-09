@@ -556,11 +556,11 @@ export function LiveBentoDashboard({
             <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
               <div className="flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] bg-[#0F3D32] dark:bg-[#34D399]" />
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-[#0F3D32] dark:bg-[#1F8A6B]" />
                   Pemasukan
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] bg-[#CBD5CF] dark:bg-[#2E473E]" />
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-[#CBD5CF] dark:bg-[#2D333E]" />
                   Pengeluaran
                 </span>
               </div>
@@ -603,13 +603,13 @@ export function LiveBentoDashboard({
                       className={cn(
                         "w-3 rounded-t-[5px] transition-colors duration-150 sm:w-3.5",
                         isSelected
-                          ? "bg-[#0F3D32] dark:bg-[#34D399]"
-                          : "bg-[#4C7A6D] group-hover:bg-[#0F3D32] dark:bg-[#1D6F57] dark:group-hover:bg-[#34D399]"
+                          ? "bg-[#0F3D32] dark:bg-[#1F8A6B]"
+                          : "bg-[#4C7A6D] group-hover:bg-[#0F3D32] dark:bg-[#165946] dark:group-hover:bg-[#1F8A6B]"
                       )}
                     />
                     <span
                       style={{ height: `${expH}px` }}
-                      className="w-3 rounded-t-[5px] bg-[#CBD5CF] dark:bg-[#2E473E] sm:w-3.5"
+                      className="w-3 rounded-t-[5px] bg-[#CBD5CF] dark:bg-[#2D333E] sm:w-3.5"
                     />
                   </div>
                   <span

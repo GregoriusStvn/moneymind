@@ -161,7 +161,7 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
                 href="/settings"
                 aria-label={`Pengaturan akun (${user.fullName})`}
                 title={`${user.fullName} (${user.email})`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#A7F3D0]/70 bg-[#D1FAE5] text-xs font-bold text-[#0F3D32] transition-opacity duration-150 hover:opacity-90 dark:border-[#236354] dark:bg-[#134B3D] dark:text-[#A7F3D0]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#A7F3D0]/70 bg-[#D1FAE5] text-xs font-bold text-[#0F3D32] transition-opacity duration-150 hover:opacity-90 dark:border-[#323844] dark:bg-[#1D222A] dark:text-[#F4F5F7]"
               >
                 {initials || "MM"}
               </Link>
@@ -203,7 +203,7 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
           <Link
             href="/settings"
             aria-label={`Pengaturan akun (${user.fullName})`}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#A7F3D0]/70 bg-[#D1FAE5] text-xs font-bold text-[#0F3D32] dark:border-[#236354] dark:bg-[#134B3D] dark:text-[#A7F3D0]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#A7F3D0]/70 bg-[#D1FAE5] text-xs font-bold text-[#0F3D32] dark:border-[#323844] dark:bg-[#1D222A] dark:text-[#F4F5F7]"
           >
             {initials || "MM"}
           </Link>
@@ -260,7 +260,7 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
               type="button"
               onClick={() => setQuickTxOpen(true)}
               aria-label="Catat transaksi baru"
-              className="flex h-11 w-11 -mt-1.5 cursor-pointer items-center justify-center rounded-[14px] bg-[#0F3D32] hover:bg-[#0A2E25] text-white shadow-sm transition-transform active:scale-95 dark:bg-[#34D399] dark:hover:bg-[#22C58E] dark:text-[#05221A]"
+              className="flex h-11 w-11 -mt-1.5 cursor-pointer items-center justify-center rounded-[14px] bg-brand hover:bg-brand-hover text-brand-foreground shadow-sm transition-transform active:scale-95"
             >
               <Plus className="h-6 w-6" aria-hidden="true" />
             </button>

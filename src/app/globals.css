@@ -7,7 +7,7 @@
    ========================================================================== */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* Brand Accent (Deep Forest Pine) */
   --brand: #0f3d32;
@@ -54,6 +54,10 @@
   --radius: 1rem;
 }
 
+:root:has(> head > meta[name="color-scheme"][content="light dark"]) {
+  color-scheme: light dark;
+}
+
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
 }
@@ -65,44 +69,44 @@
 .dark {
   color-scheme: dark;
 
-  /* Brand Accent on Dark (High-contrast Sage Emerald for links + dark-ink buttons) */
-  --brand: #34d399;
-  --brand-hover: #22c58e;
-  --brand-foreground: #05221a;
-  --brand-subtle: #0d2b22;
+  /* Brand Accent on Dark (Neutral crisp CTA, Forest Pine stays in Hero card) */
+  --brand: #e5e7eb;
+  --brand-hover: #ffffff;
+  --brand-foreground: #0b0d10;
+  --brand-subtle: #1d222a;
 
-  /* Dark Mode Surfaces (Deep Pine Obsidian) */
-  --background: #08110e;
-  --surface: #0f1b17;
-  --surface-subtle: #152520;
-  --surface-hover: #1c312a;
+  /* Dark Mode Surfaces (Neutral Obsidian Charcoal) */
+  --background: #0b0d10;
+  --surface: #13161b;
+  --surface-subtle: #1a1e24;
+  --surface-hover: #22272f;
 
   /* Dark Mode Ink & Borders */
-  --foreground: #f2f5f3;
-  --foreground-secondary: #d0dbd5;
-  --muted-foreground: #93a79e;
-  --border: #1f332c;
-  --border-strong: #2d473e;
+  --foreground: #f4f5f7;
+  --foreground-secondary: #d1d5db;
+  --muted-foreground: #949ba6;
+  --border: #23272f;
+  --border-strong: #323844;
 
   /* Semantic Financial Colors (Dark) */
   --income: #34d399;
-  --income-bg: #08291f;
-  --income-border: #14533f;
+  --income-bg: #0f261f;
+  --income-border: #1d4d3e;
   --expense: #f87171;
-  --expense-bg: #2a0d0f;
-  --expense-border: #7f1d1d;
+  --expense-bg: #291316;
+  --expense-border: #6b2128;
   --warning: #fbbf24;
-  --warning-bg: #281b05;
-  --warning-border: #78350f;
+  --warning-bg: #281e0c;
+  --warning-border: #664912;
   --transfer: #60a5fa;
-  --transfer-bg: #0c1f3d;
-  --transfer-border: #1e3a8a;
+  --transfer-bg: #112036;
+  --transfer-border: #1e3a5f;
 
   /* Hero Forest Pine Surface Tokens (Dark) */
-  --hero-bg: #0d3329;
-  --hero-surface: #134437;
+  --hero-bg: #0f3a2f;
+  --hero-surface: #14493b;
   --hero-pill: #165143;
-  --hero-border: #236354;
+  --hero-border: #225e4f;
   --hero-sage: #a7f3d0;
   --hero-muted: #cbe8dd;
 
@@ -206,19 +210,19 @@ select:disabled {
 }
 
 .dark .mm-workspace {
-  --mm-canvas: #08110e;
-  --mm-card: #0f1b17;
-  --mm-subtle: #152520;
-  --mm-subtle-hover: #1c312a;
-  --mm-row: #13211c;
-  --mm-border: #1f332c;
-  --mm-border-strong: #2d473e;
-  --mm-ink: #f2f5f3;
-  --mm-ink-2: #d0dbd5;
-  --mm-ink-muted: #93a79e;
-  --mm-cta-dark: #34d399;
-  --mm-cta-dark-hover: #22c58e;
-  --mm-cta-dark-ink: #05221a;
+  --mm-canvas: #0b0d10;
+  --mm-card: #13161b;
+  --mm-subtle: #1a1e24;
+  --mm-subtle-hover: #22272f;
+  --mm-row: #181c22;
+  --mm-border: #23272f;
+  --mm-border-strong: #323844;
+  --mm-ink: #f4f5f7;
+  --mm-ink-2: #d1d5db;
+  --mm-ink-muted: #949ba6;
+  --mm-cta-dark: #e5e7eb;
+  --mm-cta-dark-hover: #ffffff;
+  --mm-cta-dark-ink: #0b0d10;
 }
 
 /* Safe area bottom padding for Android/iOS PWA */

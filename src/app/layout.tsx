@@ -36,12 +36,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f6f7f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#08110e" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d10" },
   ],
 };
 
-// Minimal FOUC-prevention script synced with <meta name="color-scheme">
-const themeInitScript = `(function(){try{var s=localStorage.getItem('moneymind-theme');var m=document.querySelector('meta[name="color-scheme"]');if(s==='dark'||s==='light'){if(m)m.content=s;document.documentElement.classList.toggle('dark',s==='dark');}else{if(m)m.content='light dark';document.documentElement.classList.toggle('dark',window.matchMedia('(prefers-color-scheme: dark)').matches);}}catch(e){}})();`;
+// Minimal FOUC-prevention script synced with <meta name="color-scheme"> (default: light)
+const themeInitScript = `(function(){try{var s=localStorage.getItem('moneymind-theme');var m=document.querySelector('meta[name="color-scheme"]');if(s==='dark'){if(m)m.content='dark';document.documentElement.classList.add('dark');}else if(s==='system'){if(m)m.content='light dark';document.documentElement.classList.toggle('dark',window.matchMedia('(prefers-color-scheme: dark)').matches);}else{if(m)m.content='light';document.documentElement.classList.remove('dark');}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -55,7 +55,7 @@ export default function RootLayout({
       className={plusJakartaSans.variable}
     >
       <head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="light" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-dvh bg-background text-foreground antialiased">

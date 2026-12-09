@@ -698,7 +698,7 @@ export function BentoOverview() {
               <Link
                 href="/login"
                 title="Masuk ke akun MoneyMind"
-                className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[#A7F3D0]/80 bg-[#D1FAE5] text-[11.5px] font-bold text-[#0F3D32] dark:border-[#236354] dark:bg-[#134B3D] dark:text-[#A7F3D0]"
+                className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[#A7F3D0]/80 bg-[#D1FAE5] text-[11.5px] font-bold text-[#0F3D32] dark:border-[#323844] dark:bg-[#1D222A] dark:text-[#F4F5F7]"
               >
                 GS
               </Link>
@@ -1012,11 +1012,11 @@ export function BentoOverview() {
 
                   <div className="flex items-center gap-4 text-[11px] font-medium text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-[3px] bg-[#0F3D32] dark:bg-[#34D399]" />
+                      <span className="h-2.5 w-2.5 rounded-[3px] bg-[#0F3D32] dark:bg-[#1F8A6B]" />
                       Pemasukan
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-[3px] bg-[#CBD5CF] dark:bg-[#2E473E]" />
+                      <span className="h-2.5 w-2.5 rounded-[3px] bg-[#CBD5CF] dark:bg-[#2D333E]" />
                       Pengeluaran
                     </span>
                   </div>
@@ -1042,13 +1042,13 @@ export function BentoOverview() {
                             className={cn(
                               "w-3.5 rounded-t-[5px] transition-colors duration-150",
                               isSelected
-                                ? "bg-[#0F3D32] dark:bg-[#34D399]"
-                                : "bg-[#4C7A6D] group-hover:bg-[#0F3D32] dark:bg-[#1D6F57]"
+                                ? "bg-[#0F3D32] dark:bg-[#1F8A6B]"
+                                : "bg-[#4C7A6D] group-hover:bg-[#0F3D32] dark:bg-[#165946]"
                             )}
                           />
                           <span
                             style={{ height: `${expH}px` }}
-                            className="w-3.5 rounded-t-[5px] bg-[#CBD5CF] dark:bg-[#2E473E]"
+                            className="w-3.5 rounded-t-[5px] bg-[#CBD5CF] dark:bg-[#2D333E]"
                           />
                         </div>
                         <span
@@ -1281,7 +1281,7 @@ export function BentoOverview() {
                 setActiveModal("transaction");
               }}
               aria-label="Catat transaksi contoh"
-              className="flex h-11 w-11 -mt-1.5 items-center justify-center rounded-[14px] bg-[#0F3D32] text-white shadow-sm dark:bg-[#34D399] dark:text-[#05221A]"
+              className="flex h-11 w-11 -mt-1.5 items-center justify-center rounded-[14px] bg-brand text-brand-foreground shadow-sm"
             >
               <Plus className="h-6 w-6" aria-hidden="true" />
             </button>

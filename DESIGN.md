@@ -34,10 +34,11 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
 - **Ink:** `--foreground: #111827`, `--foreground-secondary: #374151`, `--muted-foreground: #57605b`.
 - **Semantic Financial:** `--income: #0d6e55`, `--expense: #dc2626`, `--warning: #b45309`, `--transfer: #1d4ed8`.
 
-### 3.2 Dark Mode (`.dark`)
-- **Canvas & Surface:** `--background: #08110e`, `--surface: #0f1b17`, `--surface-subtle: #152520`, `--border: #1f332c`, `--border-strong: #2d473e`.
-- **Brand & Hero Anchor:** `--brand: #34d399` (`--brand-foreground: #05221a`) so both filled CTAs and `text-brand` links exceed WCAG AA contrast, paired with Deep Pine hero tokens (`--hero-bg: #0d3329`).
-- **Browser Native Controls:** `color-scheme: light dark` synced via `<meta name="color-scheme">` and `accent-color: var(--brand)`.
+### 3.2 Dark Mode (`.dark` — Neutral Obsidian Charcoal)
+- **Default Theme:** Opens in **Light Mode** on first visit; users can switch between Light, Dark, and System via the header toggle or Settings.
+- **Canvas & Surface:** `--background: #0b0d10`, `--surface: #13161b`, `--surface-subtle: #1a1e24`, `--border: #23272f`, `--border-strong: #323844`.
+- **Brand & Hero Anchor:** `--brand: #e5e7eb` (`--brand-foreground: #0b0d10`) keeps primary CTAs neutral high-contrast, while Deep Forest Pine (`--hero-bg: #0f3a2f`, `--hero-border: #225e4f`) stays restrained strictly inside the Hero Balance Card so Dark Mode never turns overly green.
+- **Browser Native Controls:** `color-scheme` synced via `<meta name="color-scheme">` and `accent-color: var(--brand)`.
 
 ---
 

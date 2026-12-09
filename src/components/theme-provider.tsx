@@ -29,14 +29,14 @@ function notify() {
 }
 
 function readStoredTheme(): ThemePreference {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "light";
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === "light" || raw === "dark") return raw;
+    if (raw === "dark" || raw === "system" || raw === "light") return raw;
   } catch {
     // Storage blocked
   }
-  return "system";
+  return "light";
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -51,7 +51,7 @@ function getThemeSnapshot(): string {
 }
 
 function getServerSnapshot(): string {
-  return "system:light";
+  return "light:light";
 }
 
 function subscribeTheme(callback: () => void): () => void {
@@ -104,11 +104,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = useCallback((next: ThemePreference) => {
     try {
-      if (next === "system") {
-        localStorage.removeItem(STORAGE_KEY);
-      } else {
-        localStorage.setItem(STORAGE_KEY, next);
-      }
+      localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Still apply even if storage fails
     }
@@ -118,9 +114,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const system = getSystemTheme();
     const target: ResolvedTheme = resolvedTheme === "dark" ? "light" : "dark";
-    setTheme(target === system ? "system" : target);
+    setTheme(target);
   }, [resolvedTheme, setTheme]);
 
   return (
