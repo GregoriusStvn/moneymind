@@ -82,16 +82,16 @@ export const CATEGORY_ICONS = [
 ];
 
 export const COLOR_SWATCHES = [
-  "#2563EB",
-  "#16A34A",
+  "#0F3D32",
+  "#0D6E55",
+  "#1D4ED8",
+  "#B45309",
+  "#DC2626",
   "#7C3AED",
-  "#EA580C",
   "#0284C7",
   "#DB2777",
-  "#CA8A04",
-  "#DC2626",
   "#0D9488",
-  "#52525B",
+  "#57605B",
 ];
 
 export function DynamicIcon({

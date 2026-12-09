@@ -32,11 +32,11 @@ import { COLOR_SWATCHES, DynamicIcon, WALLET_ICONS } from "@/components/ui/icon-
 import { TransactionModal } from "@/components/transactions/transaction-modal";
 
 const QUICK_NAME_SUGGESTIONS: { name: string; icon: string; color: string }[] = [
-  { name: "Cash", icon: "banknote", color: "#16A34A" },
-  { name: "QRIS", icon: "qr-code", color: "#7C3AED" },
-  { name: "Bank", icon: "landmark", color: "#2563EB" },
+  { name: "Cash", icon: "banknote", color: "#B45309" },
+  { name: "QRIS", icon: "qr-code", color: "#1D4ED8" },
+  { name: "Bank", icon: "landmark", color: "#0F3D32" },
   { name: "E-Wallet", icon: "smartphone", color: "#0284C7" },
-  { name: "Tabungan", icon: "piggy-bank", color: "#0D9488" },
+  { name: "Tabungan", icon: "piggy-bank", color: "#0D6E55" },
   { name: "Investasi", icon: "trending-up", color: "#EA580C" },
 ];
 
@@ -84,7 +84,7 @@ interface BatchWalletRow {
 }
 
 function makeBatchRow(index: number): BatchWalletRow {
-  const color = COLOR_SWATCHES[index % COLOR_SWATCHES.length] ?? "#2563EB";
+  const color = COLOR_SWATCHES[index % COLOR_SWATCHES.length] ?? "#0F3D32";
   return {
     id: crypto.randomUUID(),
     name: "",
@@ -109,7 +109,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
   const [name, setName] = useState("");
   const [balance, setBalance] = useState(0);
   const [icon, setIcon] = useState("wallet");
-  const [color, setColor] = useState("#2563EB");
+  const [color, setColor] = useState("#0F3D32");
   const [saving, setSaving] = useState(false);
 
   const [batchRows, setBatchRows] = useState<BatchWalletRow[]>([]);
@@ -140,7 +140,7 @@ export function WalletsManager({ wallets, categories }: WalletsManagerProps) {
     setName("");
     setBalance(0);
     setIcon("wallet");
-    setColor(COLOR_SWATCHES[activeWallets.length % COLOR_SWATCHES.length] ?? "#2563EB");
+    setColor(COLOR_SWATCHES[activeWallets.length % COLOR_SWATCHES.length] ?? "#0F3D32");
     setModalOpen(true);
   };
 

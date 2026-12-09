@@ -46,10 +46,9 @@ const DESKTOP_NAV = [
   { href: "/transactions", label: "Transaksi", icon: ArrowLeftRight },
   { href: "/budgets", label: "Anggaran", icon: Target },
   { href: "/savings", label: "Tabungan", icon: PiggyBank },
-  { href: "/debts", label: "Hutang & Piutang", icon: HandCoins },
+  { href: "/debts", label: "Hutang", icon: HandCoins },
   { href: "/reports", label: "Laporan", icon: FileSpreadsheet },
   { href: "/categories", label: "Kategori", icon: Tag },
-  { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
 
 const SECONDARY_NAV = [
@@ -72,7 +71,7 @@ function HeaderThemeButton({ className }: { className?: string }) {
       aria-label={isDark ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
       title={isDark ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
       className={cn(
-        "inline-flex items-center justify-center rounded-full border border-white/15 bg-[#0E131D] text-[#CBD5E1] transition-colors duration-150 hover:bg-white/15 hover:text-white",
+        "inline-flex items-center justify-center border border-border bg-surface-subtle text-muted-foreground transition-colors duration-150 hover:bg-surface-hover hover:text-foreground",
         className
       )}
     >
@@ -94,7 +93,9 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const currentTitle =
-    DESKTOP_NAV.find((item) => isActive(item.href))?.label ?? "MoneyMind";
+    DESKTOP_NAV.find((item) => isActive(item.href))?.label ??
+    SECONDARY_NAV.find((item) => isActive(item.href))?.label ??
+    "MoneyMind";
 
   const initials = user.fullName
     .split(" ")
@@ -108,47 +109,61 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
 
   return (
     <div className="mm-workspace min-h-dvh flex flex-col bg-background text-foreground overflow-x-hidden">
-      {/* Desktop Obsidian Top Header Band (lg+) */}
-      <header className="relative hidden lg:block shrink-0 bg-[#07090D] dark:bg-[#050608] text-white border-b border-white/10 overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-[44%] bg-[radial-gradient(ellipse_at_top_right,rgba(14,165,233,0.22),rgba(37,99,235,0.12)_45%,transparent_75%)]"
-        />
-        <div className="relative z-10 mx-auto max-w-[1440px] px-6 pt-2.5 pb-2.5">
-          {/* Top Bar Row */}
-          <div className="flex items-center justify-between gap-4 min-h-[36px]">
+      {/* Desktop Floating Pill Header (lg+) */}
+      <header className="hidden lg:block shrink-0">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 pt-3.5">
+          <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-[18px] border border-border bg-surface px-4 xl:px-5">
             <Link
               href="/"
               aria-label="MoneyMind Ringkasan"
-              className="rounded-lg focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+              className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <BrandLogo size="sm" className="[&_span]:text-white" />
+              <BrandLogo size="sm" />
             </Link>
 
-            <div className="flex items-center gap-2">
+            <nav
+              aria-label="Navigasi utama"
+              className="flex items-center gap-0.5 rounded-xl border border-border/70 bg-background p-1 overflow-x-auto"
+            >
+              {DESKTOP_NAV.map(({ href, label }) => {
+                const active = isActive(href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "inline-flex h-8 shrink-0 items-center rounded-[9px] px-3 text-[12.5px] transition-colors duration-150",
+                      active
+                        ? "border border-border bg-surface font-semibold text-brand shadow-2xs"
+                        : "border border-transparent font-medium text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <HeaderThemeButton className="h-9 w-9 rounded-[10px]" />
+
               <button
                 type="button"
                 onClick={() => setQuickTxOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 text-[12px] font-medium text-white transition-colors duration-150"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-brand hover:bg-brand-hover px-3.5 text-[12.5px] font-semibold text-brand-foreground transition-colors duration-150"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Catat Transaksi</span>
               </button>
-
-              <HeaderThemeButton className="h-8 w-8" />
 
               <Link
                 href="/settings"
                 aria-label={`Pengaturan akun (${user.fullName})`}
                 title={`${user.fullName} (${user.email})`}
-                className="inline-flex h-8 items-center gap-2 rounded-full border border-white/15 bg-[#0E131D] pl-1 pr-3 text-[12px] font-medium text-white transition-colors duration-150 hover:bg-white/15"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#A7F3D0]/70 bg-[#D1FAE5] text-xs font-bold text-[#0F3D32] transition-opacity duration-150 hover:opacity-90 dark:border-[#236354] dark:bg-[#134B3D] dark:text-[#A7F3D0]"
               >
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-[10.5px] font-semibold text-white">
-                  {initials || "MM"}
-                </span>
-                <span className="max-w-[130px] truncate hidden xl:inline">
-                  {user.fullName}
-                </span>
+                {initials || "MM"}
               </Link>
 
               <form action={signOutAction}>
@@ -156,53 +171,43 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
                   type="submit"
                   title="Keluar"
                   aria-label="Keluar dari akun"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#0E131D] text-[#CBD5E1] transition-colors duration-150 hover:bg-white/15 hover:text-red-300"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-surface-subtle text-muted-foreground transition-colors duration-150 hover:bg-expense-bg hover:text-expense"
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                 </button>
               </form>
             </div>
           </div>
-
-          {/* Horizontal Pill Nav Rail */}
-          <nav aria-label="Navigasi utama" className="mt-2 flex flex-wrap items-center gap-1">
-            {DESKTOP_NAV.map(({ href, label }) => {
-              const active = isActive(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-7 items-center rounded-full px-3 text-[12px] font-medium transition-colors duration-150",
-                    active
-                      ? "bg-white text-[#09090B]"
-                      : "text-[#CBD5E1] hover:bg-white/10 hover:text-white"
-                  )}
-                >
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
         </div>
       </header>
 
-      {/* Mobile Obsidian Top Bar (< lg) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#07090D] dark:bg-[#050608] px-4 py-2 text-white lg:hidden">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Mobile Nordic Pocket Sticky Header (< lg) */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-2.5 backdrop-blur-xs lg:hidden">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href="/"
             aria-label="MoneyMind Ringkasan"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg"
+            className="inline-flex shrink-0 items-center rounded-lg"
           >
-            <BrandLogo size="sm" showWordmark={false} />
+            <BrandLogo size="sm" showWordmark={isHome} />
           </Link>
-          <span className="truncate text-[15px] font-medium tracking-tight text-white">
-            {currentTitle}
-          </span>
+          {!isHome && (
+            <span className="truncate text-[15px] font-bold tracking-tight text-foreground">
+              {currentTitle}
+            </span>
+          )}
         </div>
-        <HeaderThemeButton className="min-h-[44px] min-w-[44px] h-11 w-11" />
+
+        <div className="flex items-center gap-2">
+          <HeaderThemeButton className="h-10 w-10 rounded-xl bg-surface text-foreground" />
+          <Link
+            href="/settings"
+            aria-label={`Pengaturan akun (${user.fullName})`}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#A7F3D0]/70 bg-[#D1FAE5] text-xs font-bold text-[#0F3D32] dark:border-[#236354] dark:bg-[#134B3D] dark:text-[#A7F3D0]"
+          >
+            {initials || "MM"}
+          </Link>
+        </div>
       </header>
 
       {/* Main Content Area */}
@@ -210,15 +215,15 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
         className={cn(
           "mx-auto w-full flex-1",
           isHome
-            ? "max-w-[1440px] px-4 pb-24 pt-4 sm:px-6 lg:pb-4 lg:pt-3.5"
-            : "max-w-6xl px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7"
+            ? "max-w-[1440px] px-4 pb-24 pt-3.5 sm:px-6 lg:pb-6 lg:pt-4"
+            : "max-w-6xl px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6"
         )}
       >
         <DbErrorBanner issues={dbIssues} className="mb-4" />
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (< lg) */}
+      {/* Mobile Bottom Navigation Dock (< lg) */}
       <nav
         aria-label="Navigasi bawah mobile"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-safe pt-1.5 backdrop-blur-xs lg:hidden"
@@ -228,8 +233,8 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
             href="/"
             aria-current={isActive("/") ? "page" : undefined}
             className={cn(
-              "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium",
-              isActive("/") ? "text-brand" : "text-muted-foreground"
+              "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px]",
+              isActive("/") ? "font-bold text-brand" : "font-medium text-muted-foreground"
             )}
           >
             <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
@@ -240,12 +245,14 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
             href="/transactions"
             aria-current={isActive("/transactions") ? "page" : undefined}
             className={cn(
-              "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium",
-              isActive("/transactions") ? "text-brand" : "text-muted-foreground"
+              "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px]",
+              isActive("/transactions")
+                ? "font-bold text-brand"
+                : "font-medium text-muted-foreground"
             )}
           >
             <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
-            <span>Transaksi</span>
+            <span>Mutasi</span>
           </Link>
 
           <div className="flex justify-center">
@@ -253,7 +260,7 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
               type="button"
               onClick={() => setQuickTxOpen(true)}
               aria-label="Catat transaksi baru"
-              className="flex h-12 w-12 -mt-4 cursor-pointer items-center justify-center rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-md transition-transform active:scale-95"
+              className="flex h-11 w-11 -mt-1.5 cursor-pointer items-center justify-center rounded-[14px] bg-[#0F3D32] hover:bg-[#0A2E25] text-white shadow-sm transition-transform active:scale-95 dark:bg-[#34D399] dark:hover:bg-[#22C58E] dark:text-[#05221A]"
             >
               <Plus className="h-6 w-6" aria-hidden="true" />
             </button>
@@ -263,8 +270,10 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
             href="/wallets"
             aria-current={isActive("/wallets") ? "page" : undefined}
             className={cn(
-              "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium",
-              isActive("/wallets") ? "text-brand" : "text-muted-foreground"
+              "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg text-[11px]",
+              isActive("/wallets")
+                ? "font-bold text-brand"
+                : "font-medium text-muted-foreground"
             )}
           >
             <WalletIcon className="h-5 w-5" aria-hidden="true" />
@@ -275,10 +284,10 @@ export function AppShell({ user, wallets, categories, dbIssues = [], children }:
             type="button"
             onClick={() => setMoreMenuOpen(true)}
             className={cn(
-              "flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium",
+              "flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg text-[11px]",
               SECONDARY_NAV.some((n) => isActive(n.href))
-                ? "text-brand"
-                : "text-muted-foreground"
+                ? "font-bold text-brand"
+                : "font-medium text-muted-foreground"
             )}
           >
             <Menu className="h-5 w-5" aria-hidden="true" />

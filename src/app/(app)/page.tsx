@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   title: "Ringkasan",
 };
 
-const CAPSULE_HUES = ["#2563EB", "#818CF8", "#60A5FA", "#65A30D"];
+const CAPSULE_HUES = ["#0F3D32", "#0D6E55", "#1D4ED8", "#B45309"];
 const TOTAL_CAPSULES = 32;
 
 interface SixMonthTxRow {

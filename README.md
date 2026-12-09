@@ -6,11 +6,11 @@
 
 Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran bulanan, target tabungan, serta hutang & piutang yang tersinkronisasi antara HP Android dan browser desktop.
 
-[![Web App](https://img.shields.io/badge/Web_App-Live_on_Vercel-09090B?style=flat-square&logo=vercel&logoColor=white)](https://moneymind-ten-topaz.vercel.app)
-[![Download APK](https://img.shields.io/badge/Android_APK-v1.0.0-2563EB?style=flat-square&logo=android&logoColor=white)](https://github.com/GregoriusStvn/moneymind/releases/latest/download/MoneyMind.apk)
-[![Next.js](https://img.shields.io/badge/Next.js-App_Router-18181B?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![Web App](https://img.shields.io/badge/Web_App-Live_on_Vercel-0F3D32?style=flat-square&logo=vercel&logoColor=white)](https://moneymind-ten-topaz.vercel.app)
+[![Download APK](https://img.shields.io/badge/Android_APK-v1.0.0-0D6E55?style=flat-square&logo=android&logoColor=white)](https://github.com/GregoriusStvn/moneymind/releases/latest/download/MoneyMind.apk)
+[![Next.js](https://img.shields.io/badge/Next.js-App_Router-111827?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-15803D?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-57605B?style=flat-square)](LICENSE)
 
 <br />
 
@@ -20,7 +20,7 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
 
 <img src="docs/assets/dashboard-preview.png" alt="Pratinjau Dashboard Desktop MoneyMind 1440x900" width="100%" />
 
-<sub>Pratinjau dashboard modular desktop (1440x900) dengan data contoh.</sub>
+<sub>Pratinjau dashboard desktop MoneyMind bergaya Nordic Pocket (1440x900) dengan data contoh.</sub>
 
 </div>
 
@@ -67,7 +67,7 @@ Pencatat keuangan pribadi dengan multi-dompet bebas, analitik arus kas, anggaran
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router, TypeScript)
-- **Styling & UI:** Tailwind CSS v4, Lucide Icons, IBM Plex Sans
+- **Styling & UI:** Tailwind CSS v4, Lucide Icons, Plus Jakarta Sans (Nordic Pocket Design System)
 - **Database & Auth:** Supabase (PostgreSQL, Row Level Security, Email/Password Auth, Atomic RPCs)
 - **Charts & Export:** Recharts, `xlsx`, `jspdf`, `jspdf-autotable`
 - **Mobile APK & Hosting:** PWA + Android TWA (PWABuilder), Vercel
@@ -109,6 +109,7 @@ moneymind/
 3. Jalankan SQL migrasi di **Supabase SQL Editor** secara berurutan:
    - [`supabase/migrations/0001_initial_schema.sql`](./supabase/migrations/0001_initial_schema.sql)
    - [`supabase/migrations/0002_empty_default_wallets.sql`](./supabase/migrations/0002_empty_default_wallets.sql)
+   - [`supabase/migrations/0003_grant_authenticated_permissions.sql`](./supabase/migrations/0003_grant_authenticated_permissions.sql)
 4. Jalankan server development:
    ```bash
    npm run dev

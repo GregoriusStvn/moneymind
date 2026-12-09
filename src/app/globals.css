@@ -3,35 +3,34 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   MoneyMind Design Tokens (UI/UX Pro Max — Crisp Fintech Flat Tonal System)
-   Ubah --brand / --brand-hover di bawah ini jika ingin mengganti warna utama.
+   MoneyMind Design Tokens — Nordic Pocket (Modern Consumer Banking)
    ========================================================================== */
 
 :root {
   color-scheme: light dark;
 
-  /* Brand Accent (Cobalt Blue — mudah diganti satu tempat) */
-  --brand: #2563eb;
-  --brand-hover: #1d4ed8;
+  /* Brand Accent (Deep Forest Pine) */
+  --brand: #0f3d32;
+  --brand-hover: #0a2e25;
   --brand-foreground: #ffffff;
-  --brand-subtle: #eff6ff;
+  --brand-subtle: #ecf6f2;
 
   /* Light Mode Surfaces */
-  --background: #f4f6f9;
+  --background: #f6f7f5;
   --surface: #ffffff;
-  --surface-subtle: #f1f4f8;
-  --surface-hover: #e6e9ef;
+  --surface-subtle: #f0f2ee;
+  --surface-hover: #e6eae3;
 
   /* Light Mode Ink & Borders */
-  --foreground: #09090b;
-  --foreground-secondary: #3f3f46;
-  --muted-foreground: #52525b;
-  --border: #e6e9ef;
-  --border-strong: #d5dbe5;
+  --foreground: #111827;
+  --foreground-secondary: #374151;
+  --muted-foreground: #57605b;
+  --border: #e4e7e2;
+  --border-strong: #cbd2c9;
 
   /* Semantic Financial Colors */
-  --income: #15803d;
-  --income-bg: #f0fdf4;
+  --income: #0d6e55;
+  --income-bg: #ecfdf5;
   --income-border: #bbf7d0;
   --expense: #dc2626;
   --expense-bg: #fef2f2;
@@ -43,8 +42,16 @@
   --transfer-bg: #eff6ff;
   --transfer-border: #bfdbfe;
 
-  --ring: #2563eb;
-  --radius: 0.75rem;
+  /* Hero Forest Pine Surface Tokens */
+  --hero-bg: #0f3d32;
+  --hero-surface: #144b3e;
+  --hero-pill: #165143;
+  --hero-border: #236354;
+  --hero-sage: #a7f3d0;
+  --hero-muted: #cbe8dd;
+
+  --ring: #0d6e55;
+  --radius: 1rem;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -58,40 +65,48 @@
 .dark {
   color-scheme: dark;
 
-  /* Brand Accent on Dark */
-  --brand: #3b82f6;
-  --brand-hover: #2563eb;
-  --brand-foreground: #ffffff;
-  --brand-subtle: #172554;
+  /* Brand Accent on Dark (High-contrast Sage Emerald for links + dark-ink buttons) */
+  --brand: #34d399;
+  --brand-hover: #22c58e;
+  --brand-foreground: #05221a;
+  --brand-subtle: #0d2b22;
 
-  /* Dark Mode Surfaces (OLED-friendly obsidian zinc) */
-  --background: #09090b;
-  --surface: #111113;
-  --surface-subtle: #18181b;
-  --surface-hover: #1f1f23;
+  /* Dark Mode Surfaces (Deep Pine Obsidian) */
+  --background: #08110e;
+  --surface: #0f1b17;
+  --surface-subtle: #152520;
+  --surface-hover: #1c312a;
 
   /* Dark Mode Ink & Borders */
-  --foreground: #fafafa;
-  --foreground-secondary: #d4d4d8;
-  --muted-foreground: #a1a1aa;
-  --border: #27272a;
-  --border-strong: #3f3f46;
+  --foreground: #f2f5f3;
+  --foreground-secondary: #d0dbd5;
+  --muted-foreground: #93a79e;
+  --border: #1f332c;
+  --border-strong: #2d473e;
 
   /* Semantic Financial Colors (Dark) */
-  --income: #4ade80;
-  --income-bg: #052e16;
-  --income-border: #14532d;
+  --income: #34d399;
+  --income-bg: #08291f;
+  --income-border: #14533f;
   --expense: #f87171;
-  --expense-bg: #2a0a0a;
+  --expense-bg: #2a0d0f;
   --expense-border: #7f1d1d;
   --warning: #fbbf24;
-  --warning-bg: #271a04;
+  --warning-bg: #281b05;
   --warning-border: #78350f;
   --transfer: #60a5fa;
-  --transfer-bg: #0c1e3d;
+  --transfer-bg: #0c1f3d;
   --transfer-border: #1e3a8a;
 
-  --ring: #3b82f6;
+  /* Hero Forest Pine Surface Tokens (Dark) */
+  --hero-bg: #0d3329;
+  --hero-surface: #134437;
+  --hero-pill: #165143;
+  --hero-border: #236354;
+  --hero-sage: #a7f3d0;
+  --hero-muted: #cbe8dd;
+
+  --ring: #34d399;
 }
 
 @theme inline {
@@ -121,13 +136,14 @@
   --color-transfer-bg: var(--transfer-bg);
   --color-transfer-border: var(--transfer-border);
   --color-ring: var(--ring);
-  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html {
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
+  accent-color: var(--brand);
 }
 
 body {
@@ -156,7 +172,7 @@ textarea:user-invalid {
   outline-offset: 2px;
 }
 
-/* Base interactive cursor affordance (R-39) */
+/* Base interactive cursor affordance */
 a[href],
 button:not(:disabled),
 summary,
@@ -172,71 +188,53 @@ select:disabled {
   cursor: not-allowed;
 }
 
-/* MoneyMind modular workspace tokens (guaranteed Light/Dark contrast parity) */
+/* MoneyMind Nordic Pocket workspace tokens */
 .mm-workspace {
-  --mm-canvas: #f4f6f9;
+  --mm-canvas: #f6f7f5;
   --mm-card: #ffffff;
-  --mm-subtle: #f1f4f8;
-  --mm-subtle-hover: #e6e9ef;
-  --mm-row: #f8fafc;
-  --mm-border: #e6e9ef;
-  --mm-border-strong: #d5dbe5;
-  --mm-ink: #09090b;
-  --mm-ink-2: #3f3f46;
-  --mm-ink-muted: #52525b;
-  --mm-cta-dark: #09090b;
-  --mm-cta-dark-hover: #27272a;
+  --mm-subtle: #f0f2ee;
+  --mm-subtle-hover: #e6eae3;
+  --mm-row: #f6f7f5;
+  --mm-border: #e4e7e2;
+  --mm-border-strong: #cbd2c9;
+  --mm-ink: #111827;
+  --mm-ink-2: #374151;
+  --mm-ink-muted: #57605b;
+  --mm-cta-dark: #0f3d32;
+  --mm-cta-dark-hover: #0a2e25;
   --mm-cta-dark-ink: #ffffff;
 }
 
 .dark .mm-workspace {
-  --mm-canvas: #09090b;
-  --mm-card: #111113;
-  --mm-subtle: #18181b;
-  --mm-subtle-hover: #27272a;
-  --mm-row: #18181b;
-  --mm-border: #27272a;
-  --mm-border-strong: #3f3f46;
-  --mm-ink: #fafafa;
-  --mm-ink-2: #d4d4d8;
-  --mm-ink-muted: #a1a1aa;
-  --mm-cta-dark: #fafafa;
-  --mm-cta-dark-hover: #e4e4e7;
-  --mm-cta-dark-ink: #09090b;
-}
-
-/* MoneyMind diagonal-hatched data visualization fills */
-.mm-hatch-cobalt {
-  background-image:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.28) 0 2px,
-      transparent 2px 6px
-    ),
-    linear-gradient(180deg, #2563eb 0%, rgba(37, 99, 235, 0.14) 100%);
-}
-
-.mm-hatch-cobalt-soft {
-  background-image:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.22) 0 2px,
-      transparent 2px 6px
-    ),
-    linear-gradient(180deg, rgba(37, 99, 235, 0.45) 0%, rgba(37, 99, 235, 0.08) 100%);
-}
-
-.mm-hatch-progress {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.32) 0 2px,
-    transparent 2px 6px
-  );
+  --mm-canvas: #08110e;
+  --mm-card: #0f1b17;
+  --mm-subtle: #152520;
+  --mm-subtle-hover: #1c312a;
+  --mm-row: #13211c;
+  --mm-border: #1f332c;
+  --mm-border-strong: #2d473e;
+  --mm-ink: #f2f5f3;
+  --mm-ink-2: #d0dbd5;
+  --mm-ink-muted: #93a79e;
+  --mm-cta-dark: #34d399;
+  --mm-cta-dark-hover: #22c58e;
+  --mm-cta-dark-ink: #05221a;
 }
 
 /* Safe area bottom padding for Android/iOS PWA */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Windows High Contrast / Forced Colors safeguard */
+@media (forced-colors: active) {
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    border: 1px solid ButtonBorder;
+  }
 }
 
 /* Respect reduced motion preference */

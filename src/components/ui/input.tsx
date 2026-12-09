@@ -17,7 +17,7 @@ export function Label({
 }
 
 const baseFieldClass =
-  "w-full min-h-[44px] rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground transition-colors duration-150 focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full min-h-[44px] rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground transition-colors duration-150 focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 
 export const Input = React.forwardRef<
   HTMLInputElement,

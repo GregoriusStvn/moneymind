@@ -25,7 +25,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
   const [name, setName] = useState("");
   const [type, setType] = useState<CategoryType>("expense");
   const [icon, setIcon] = useState("tag");
-  const [color, setColor] = useState("#2563EB");
+  const [color, setColor] = useState("#0F3D32");
   const [saving, setSaving] = useState(false);
 
   const filtered = useMemo(

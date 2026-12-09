@@ -33,7 +33,7 @@ export function SavingsManager({ goals, wallets }: SavingsManagerProps) {
   const [name, setName] = useState("");
   const [targetAmount, setTargetAmount] = useState(0);
   const [deadline, setDeadline] = useState("");
-  const [color, setColor] = useState("#2563EB");
+  const [color, setColor] = useState("#0F3D32");
   const [savingGoal, setSavingGoal] = useState(false);
 
   const [depositGoal, setDepositGoal] = useState<SavingsGoal | null>(null);
@@ -55,7 +55,7 @@ export function SavingsManager({ goals, wallets }: SavingsManagerProps) {
     setName("");
     setTargetAmount(0);
     setDeadline("");
-    setColor("#2563EB");
+    setColor("#0F3D32");
     setGoalModalOpen(true);
   };
 

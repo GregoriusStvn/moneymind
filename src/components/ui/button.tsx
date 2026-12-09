@@ -24,10 +24,10 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-9 px-3 text-xs rounded-lg gap-1.5",
-  md: "min-h-[44px] px-4 py-2 text-sm rounded-lg gap-2",
+  sm: "h-9 px-3 text-xs rounded-xl gap-1.5",
+  md: "min-h-[44px] px-4 py-2 text-sm rounded-xl gap-2",
   lg: "min-h-[48px] px-5 py-2.5 text-sm rounded-xl gap-2",
-  icon: "min-h-[44px] min-w-[44px] p-2 rounded-lg",
+  icon: "min-h-[44px] min-w-[44px] p-2 rounded-xl",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
