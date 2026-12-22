@@ -1,33 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatDbError } from "@/lib/supabase/queries";
+import { reportServerError } from "@/lib/logger";
+import {
+  savingsContributionSchema,
+  savingsGoalIdSchema,
+  savingsGoalSchema,
+  type SavingsContributionInput,
+  type SavingsGoalInput,
+} from "@/lib/validation/savings";
 
-const uuidSchema = z.string().uuid("ID target tabungan tidak valid.");
-
-const goalSchema = z.object({
-  name: z.string().trim().min(1, "Nama target wajib diisi.").max(80),
-  targetAmount: z.number().int().positive("Target nominal harus lebih dari Rp 0."),
-  deadline: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable()
-    .optional(),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-});
-
-const contributionSchema = z.object({
-  goalId: z.string().uuid("ID target tabungan tidak valid."),
-  amount: z.number().int().positive("Nominal setoran harus lebih dari Rp 0."),
-  walletId: z.string().uuid().nullable().optional(),
-  note: z.string().trim().max(200).nullable().optional(),
-  contributedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-});
-
-export async function createSavingsGoalAction(input: z.infer<typeof goalSchema>) {
-  const parsed = goalSchema.safeParse(input);
+export async function createSavingsGoalAction(input: SavingsGoalInput) {
+  const parsed = savingsGoalSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data target tidak valid." };
   }
@@ -47,21 +33,22 @@ export async function createSavingsGoalAction(input: z.infer<typeof goalSchema>)
     icon: "piggy-bank",
   });
 
-  if (error) return { error: formatDbError(error, "Gagal membuat target tabungan.") };
+  if (error) {
+    reportServerError("createSavingsGoalAction", error, { userId: user.id });
+    return { error: formatDbError(error, "Gagal membuat target tabungan.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
-export async function updateSavingsGoalAction(
-  id: string,
-  input: z.infer<typeof goalSchema>
-) {
-  const parsedId = uuidSchema.safeParse(id);
+export async function updateSavingsGoalAction(id: string, input: SavingsGoalInput) {
+  const parsedId = savingsGoalIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID target tabungan tidak valid." };
   }
 
-  const parsed = goalSchema.safeParse(input);
+  const parsed = savingsGoalSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data target tidak valid." };
   }
@@ -80,6 +67,10 @@ export async function updateSavingsGoalAction(
     .maybeSingle();
 
   if (fetchError) {
+    reportServerError("updateSavingsGoalAction.fetch", fetchError, {
+      userId: user.id,
+      goalId: parsedId.data,
+    });
     return { error: formatDbError(fetchError, "Gagal memeriksa target tabungan.") };
   }
   if (!existing) {
@@ -103,17 +94,21 @@ export async function updateSavingsGoalAction(
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal memperbarui target tabungan.") };
+  if (error) {
+    reportServerError("updateSavingsGoalAction", error, {
+      userId: user.id,
+      goalId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal memperbarui target tabungan.") };
+  }
   if (!data) return { error: "Target tabungan tidak ditemukan." };
 
   revalidatePath("/", "layout");
   return { success: true };
 }
 
-export async function addSavingsContributionAction(
-  input: z.infer<typeof contributionSchema>
-) {
-  const parsed = contributionSchema.safeParse(input);
+export async function addSavingsContributionAction(input: SavingsContributionInput) {
+  const parsed = savingsContributionSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data setoran tidak valid." };
   }
@@ -132,13 +127,20 @@ export async function addSavingsContributionAction(
     p_contributed_at: parsed.data.contributedAt,
   });
 
-  if (error) return { error: formatDbError(error, "Gagal mencatat setoran tabungan.") };
+  if (error) {
+    reportServerError("addSavingsContributionAction", error, {
+      userId: user.id,
+      goalId: parsed.data.goalId,
+    });
+    return { error: formatDbError(error, "Gagal mencatat setoran tabungan.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
 export async function deleteSavingsGoalAction(id: string) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = savingsGoalIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID target tabungan tidak valid." };
   }
@@ -157,7 +159,13 @@ export async function deleteSavingsGoalAction(id: string) {
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal menghapus target tabungan.") };
+  if (error) {
+    reportServerError("deleteSavingsGoalAction", error, {
+      userId: user.id,
+      goalId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal menghapus target tabungan.") };
+  }
   if (!data) return { error: "Target tabungan tidak ditemukan." };
 
   revalidatePath("/", "layout");

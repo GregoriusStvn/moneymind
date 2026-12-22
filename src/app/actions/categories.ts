@@ -1,20 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatDbError } from "@/lib/supabase/queries";
+import { reportServerError } from "@/lib/logger";
+import {
+  categoryIdSchema,
+  categorySchema,
+  type CategoryInput,
+} from "@/lib/validation/categories";
 
-const uuidSchema = z.string().uuid("ID kategori tidak valid.");
-
-const categorySchema = z.object({
-  name: z.string().trim().min(1, "Nama kategori wajib diisi.").max(50),
-  type: z.enum(["income", "expense"]),
-  icon: z.string().trim().min(1).max(32),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Warna tidak valid."),
-});
-
-export async function createCategoryAction(input: z.infer<typeof categorySchema>) {
+export async function createCategoryAction(input: CategoryInput) {
   const parsed = categorySchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data kategori tidak valid." };
@@ -32,16 +28,17 @@ export async function createCategoryAction(input: z.infer<typeof categorySchema>
     is_default: false,
   });
 
-  if (error) return { error: formatDbError(error, "Gagal membuat kategori.") };
+  if (error) {
+    reportServerError("createCategoryAction", error, { userId: user.id });
+    return { error: formatDbError(error, "Gagal membuat kategori.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
-export async function updateCategoryAction(
-  id: string,
-  input: z.infer<typeof categorySchema>
-) {
-  const parsedId = uuidSchema.safeParse(id);
+export async function updateCategoryAction(id: string, input: CategoryInput) {
+  const parsedId = categoryIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID kategori tidak valid." };
   }
@@ -65,6 +62,10 @@ export async function updateCategoryAction(
     .maybeSingle();
 
   if (fetchError) {
+    reportServerError("updateCategoryAction.fetch", fetchError, {
+      userId: user.id,
+      categoryId: parsedId.data,
+    });
     return { error: formatDbError(fetchError, "Gagal memeriksa kategori.") };
   }
   if (!existing) {
@@ -89,6 +90,10 @@ export async function updateCategoryAction(
       ]);
 
     if (txErr || budErr) {
+      reportServerError("updateCategoryAction.checkRelations", txErr ?? budErr, {
+        userId: user.id,
+        categoryId: parsedId.data,
+      });
       return {
         error: formatDbError(txErr ?? budErr, "Gagal memeriksa relasi kategori."),
       };
@@ -110,7 +115,13 @@ export async function updateCategoryAction(
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal memperbarui kategori.") };
+  if (error) {
+    reportServerError("updateCategoryAction", error, {
+      userId: user.id,
+      categoryId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal memperbarui kategori.") };
+  }
   if (!data) return { error: "Kategori tidak ditemukan." };
 
   revalidatePath("/", "layout");
@@ -118,7 +129,7 @@ export async function updateCategoryAction(
 }
 
 export async function deleteCategoryAction(id: string) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = categoryIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID kategori tidak valid." };
   }
@@ -137,7 +148,13 @@ export async function deleteCategoryAction(id: string) {
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal menghapus kategori.") };
+  if (error) {
+    reportServerError("deleteCategoryAction", error, {
+      userId: user.id,
+      categoryId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal menghapus kategori.") };
+  }
   if (!data) return { error: "Kategori tidak ditemukan." };
 
   revalidatePath("/", "layout");

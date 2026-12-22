@@ -3,24 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatDbError } from "@/lib/supabase/queries";
-
-const loginSchema = z.object({
-  email: z.string().trim().email("Masukkan alamat email yang valid."),
-  password: z.string().min(6, "Password minimal 6 karakter."),
-});
-
-const registerSchema = z.object({
-  fullName: z.string().trim().min(2, "Nama lengkap minimal 2 karakter.").max(80),
-  email: z.string().trim().email("Masukkan alamat email yang valid."),
-  password: z.string().min(8, "Password minimal 8 karakter."),
-});
-
-const forgotSchema = z.object({
-  email: z.string().trim().email("Masukkan alamat email yang valid."),
-});
+import { reportServerError } from "@/lib/logger";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  sanitizeRedirectPath,
+} from "@/lib/validation/auth";
 
 export interface AuthActionState {
   error?: string;
@@ -64,6 +55,7 @@ export async function loginAction(
   });
 
   if (error) {
+    reportServerError("loginAction", error);
     if (error.message.toLowerCase().includes("email not confirmed")) {
       return {
         error:
@@ -73,12 +65,7 @@ export async function loginAction(
     return { error: "Email atau password salah. Silakan periksa kembali." };
   }
 
-  const nextPath = formData.get("next");
-  const safeNext =
-    typeof nextPath === "string" && nextPath.startsWith("/") && !nextPath.startsWith("//")
-      ? nextPath
-      : "/";
-
+  const safeNext = sanitizeRedirectPath(formData.get("next"));
   revalidatePath("/", "layout");
   redirect(safeNext);
 }
@@ -112,10 +99,10 @@ export async function registerAction(
   });
 
   if (error) {
+    reportServerError("registerAction", error);
     return { error: error.message };
   }
 
-  // If email confirmation is disabled in Supabase, session exists immediately
   if (data.session) {
     revalidatePath("/", "layout");
     redirect("/");
@@ -131,7 +118,7 @@ export async function forgotPasswordAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
-  const parsed = forgotSchema.safeParse({
+  const parsed = forgotPasswordSchema.safeParse({
     email: formData.get("email"),
   });
 
@@ -147,6 +134,7 @@ export async function forgotPasswordAction(
   });
 
   if (error) {
+    reportServerError("forgotPasswordAction", error);
     return { error: error.message };
   }
 
@@ -180,6 +168,7 @@ export async function updateProfileAction(fullName: string) {
     .upsert({ id: user.id, full_name: trimmed }, { onConflict: "id" });
 
   if (profileError) {
+    reportServerError("updateProfileAction.profile", profileError, { userId: user.id });
     return { error: formatDbError(profileError, "Gagal menyimpan profil.") };
   }
 
@@ -187,6 +176,7 @@ export async function updateProfileAction(fullName: string) {
     data: { full_name: trimmed },
   });
   if (authError) {
+    reportServerError("updateProfileAction.auth", authError, { userId: user.id });
     return { error: authError.message };
   }
 
@@ -206,7 +196,10 @@ export async function updatePasswordAction(newPassword: string) {
   if (!user) return { error: "Sesi berakhir. Silakan login kembali." };
 
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) return { error: error.message };
+  if (error) {
+    reportServerError("updatePasswordAction", error, { userId: user.id });
+    return { error: error.message };
+  }
 
   return { success: true };
 }

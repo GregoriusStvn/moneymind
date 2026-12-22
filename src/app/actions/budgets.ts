@@ -1,20 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatDbError } from "@/lib/supabase/queries";
+import { reportServerError } from "@/lib/logger";
+import { budgetIdSchema, budgetSchema, type BudgetInput } from "@/lib/validation/budgets";
 
-const uuidSchema = z.string().uuid("ID anggaran tidak valid.");
-
-const budgetSchema = z.object({
-  categoryId: z.string().uuid("Pilih kategori pengeluaran."),
-  amountLimit: z.number().int().positive("Limit anggaran harus lebih dari Rp 0."),
-  month: z.number().int().min(1).max(12),
-  year: z.number().int().min(2000).max(2100),
-});
-
-export async function upsertBudgetAction(input: z.infer<typeof budgetSchema>) {
+export async function upsertBudgetAction(input: BudgetInput) {
   const parsed = budgetSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data anggaran tidak valid." };
@@ -34,6 +26,10 @@ export async function upsertBudgetAction(input: z.infer<typeof budgetSchema>) {
     .maybeSingle();
 
   if (catError) {
+    reportServerError("upsertBudgetAction.validateCategory", catError, {
+      userId: user.id,
+      categoryId: parsed.data.categoryId,
+    });
     return { error: formatDbError(catError, "Gagal memvalidasi kategori.") };
   }
   if (!category || category.type !== "expense") {
@@ -51,13 +47,20 @@ export async function upsertBudgetAction(input: z.infer<typeof budgetSchema>) {
     { onConflict: "user_id,category_id,month,year" }
   );
 
-  if (error) return { error: formatDbError(error, "Gagal menyimpan anggaran.") };
+  if (error) {
+    reportServerError("upsertBudgetAction", error, {
+      userId: user.id,
+      categoryId: parsed.data.categoryId,
+    });
+    return { error: formatDbError(error, "Gagal menyimpan anggaran.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
 export async function deleteBudgetAction(id: string) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = budgetIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID anggaran tidak valid." };
   }
@@ -76,7 +79,13 @@ export async function deleteBudgetAction(id: string) {
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal menghapus anggaran.") };
+  if (error) {
+    reportServerError("deleteBudgetAction", error, {
+      userId: user.id,
+      budgetId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal menghapus anggaran.") };
+  }
   if (!data) return { error: "Anggaran tidak ditemukan." };
 
   revalidatePath("/", "layout");

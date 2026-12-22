@@ -1,33 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatDbError } from "@/lib/supabase/queries";
+import { reportServerError } from "@/lib/logger";
+import {
+  transactionIdSchema,
+  transactionSchema,
+  type TransactionInput,
+} from "@/lib/validation/transactions";
 
-const uuidSchema = z.string().uuid("ID transaksi tidak valid.");
-
-const transactionSchema = z
-  .object({
-    type: z.enum(["income", "expense", "transfer"]),
-    amount: z.number().int().positive("Nominal harus lebih dari Rp 0."),
-    walletId: z.string().uuid("Pilih dompet yang valid."),
-    toWalletId: z.string().uuid().nullable().optional(),
-    categoryId: z.string().uuid().nullable().optional(),
-    note: z.string().trim().max(240).nullable().optional(),
-    transactionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid."),
-  })
-  .refine(
-    (data) =>
-      data.type !== "transfer" ||
-      (Boolean(data.toWalletId) && data.toWalletId !== data.walletId),
-    {
-      message: "Dompet tujuan transfer harus berbeda dari dompet asal.",
-      path: ["toWalletId"],
-    }
-  );
-
-export type TransactionInput = z.infer<typeof transactionSchema>;
+export type { TransactionInput };
 
 async function validateCategoryOwnership(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -44,7 +27,10 @@ async function validateCategoryOwnership(
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error) return formatDbError(error, "Gagal memvalidasi kategori.");
+  if (error) {
+    reportServerError("validateCategoryOwnership", error, { userId, categoryId });
+    return formatDbError(error, "Gagal memvalidasi kategori.");
+  }
   if (!cat) return "Kategori tidak ditemukan.";
   if (cat.type !== type) {
     return `Kategori yang dipilih bukan kategori ${type === "income" ? "pemasukan" : "pengeluaran"}.`;
@@ -82,13 +68,21 @@ export async function createTransactionAction(input: TransactionInput) {
     p_transaction_date: parsed.data.transactionDate,
   });
 
-  if (error) return { error: formatDbError(error, "Gagal mencatat transaksi.") };
+  if (error) {
+    reportServerError("createTransactionAction", error, {
+      userId: user.id,
+      type: parsed.data.type,
+      walletId: parsed.data.walletId,
+    });
+    return { error: formatDbError(error, "Gagal mencatat transaksi.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
 export async function updateTransactionAction(id: string, input: TransactionInput) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = transactionIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID transaksi tidak valid." };
   }
@@ -123,13 +117,21 @@ export async function updateTransactionAction(id: string, input: TransactionInpu
     p_transaction_date: parsed.data.transactionDate,
   });
 
-  if (error) return { error: formatDbError(error, "Gagal memperbarui transaksi.") };
+  if (error) {
+    reportServerError("updateTransactionAction", error, {
+      userId: user.id,
+      transactionId: parsedId.data,
+      type: parsed.data.type,
+    });
+    return { error: formatDbError(error, "Gagal memperbarui transaksi.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
 export async function deleteTransactionAction(id: string) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = transactionIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID transaksi tidak valid." };
   }
@@ -141,7 +143,13 @@ export async function deleteTransactionAction(id: string) {
   if (!user) return { error: "Sesi berakhir. Silakan login kembali." };
 
   const { error } = await supabase.rpc("delete_transaction", { p_id: parsedId.data });
-  if (error) return { error: formatDbError(error, "Gagal menghapus transaksi.") };
+  if (error) {
+    reportServerError("deleteTransactionAction", error, {
+      userId: user.id,
+      transactionId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal menghapus transaksi.") };
+  }
 
   revalidatePath("/", "layout");
   return { success: true };

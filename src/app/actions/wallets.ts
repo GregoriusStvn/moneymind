@@ -1,37 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatDbError } from "@/lib/supabase/queries";
+import { reportServerError } from "@/lib/logger";
+import {
+  batchWalletsSchema,
+  createWalletSchema,
+  updateWalletSchema,
+  walletIdSchema,
+  type CreateWalletInput,
+  type UpdateWalletInput,
+} from "@/lib/validation/wallets";
 
-const uuidSchema = z.string().uuid("ID dompet tidak valid.");
-
-const createWalletSchema = z.object({
-  name: z.string().trim().min(1, "Nama dompet wajib diisi.").max(60),
-  type: z.enum(["cash", "bank", "qris", "other"]),
-  balance: z
-    .number()
-    .int("Saldo harus berupa angka bulat.")
-    .min(0, "Saldo awal dompet tidak boleh negatif."),
-  icon: z.string().trim().min(1).max(32),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Warna tidak valid."),
-});
-
-const updateWalletSchema = z.object({
-  name: z.string().trim().min(1, "Nama dompet wajib diisi.").max(60),
-  type: z.enum(["cash", "bank", "qris", "other"]),
-  balance: z.number().int("Saldo harus berupa angka bulat.").finite(),
-  icon: z.string().trim().min(1).max(32),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Warna tidak valid."),
-});
-
-const batchWalletsSchema = z
-  .array(createWalletSchema)
-  .min(1, "Tambahkan minimal 1 dompet.")
-  .max(20, "Maksimal 20 dompet dalam sekali simpan.");
-
-export async function createWalletAction(input: z.infer<typeof createWalletSchema>) {
+export async function createWalletAction(input: CreateWalletInput) {
   const parsed = createWalletSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data dompet tidak valid." };
@@ -48,14 +30,16 @@ export async function createWalletAction(input: z.infer<typeof createWalletSchem
     ...parsed.data,
   });
 
-  if (error) return { error: formatDbError(error, "Gagal menambahkan dompet.") };
+  if (error) {
+    reportServerError("createWalletAction", error, { userId: user.id });
+    return { error: formatDbError(error, "Gagal menambahkan dompet.") };
+  }
+
   revalidatePath("/", "layout");
   return { success: true };
 }
 
-export async function createMultipleWalletsAction(
-  inputs: z.infer<typeof createWalletSchema>[]
-) {
+export async function createMultipleWalletsAction(inputs: CreateWalletInput[]) {
   const parsed = batchWalletsSchema.safeParse(inputs);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data pembagian dompet tidak valid." };
@@ -73,17 +57,20 @@ export async function createMultipleWalletsAction(
   }));
 
   const { error } = await supabase.from("wallets").insert(rows);
-  if (error) return { error: formatDbError(error, "Gagal menyimpan pembagian dompet.") };
+  if (error) {
+    reportServerError("createMultipleWalletsAction", error, {
+      userId: user.id,
+      walletCount: rows.length,
+    });
+    return { error: formatDbError(error, "Gagal menyimpan pembagian dompet.") };
+  }
 
   revalidatePath("/", "layout");
   return { success: true, count: rows.length };
 }
 
-export async function updateWalletAction(
-  id: string,
-  input: z.infer<typeof updateWalletSchema>
-) {
-  const parsedId = uuidSchema.safeParse(id);
+export async function updateWalletAction(id: string, input: UpdateWalletInput) {
+  const parsedId = walletIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID dompet tidak valid." };
   }
@@ -107,7 +94,13 @@ export async function updateWalletAction(
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal memperbarui dompet.") };
+  if (error) {
+    reportServerError("updateWalletAction", error, {
+      userId: user.id,
+      walletId: parsedId.data,
+    });
+    return { error: formatDbError(error, "Gagal memperbarui dompet.") };
+  }
   if (!data) return { error: "Dompet tidak ditemukan." };
 
   revalidatePath("/", "layout");
@@ -115,7 +108,7 @@ export async function updateWalletAction(
 }
 
 export async function toggleArchiveWalletAction(id: string, isArchived: boolean) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = walletIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID dompet tidak valid." };
   }
@@ -134,7 +127,14 @@ export async function toggleArchiveWalletAction(id: string, isArchived: boolean)
     .select("id")
     .maybeSingle();
 
-  if (error) return { error: formatDbError(error, "Gagal mengubah status arsip dompet.") };
+  if (error) {
+    reportServerError("toggleArchiveWalletAction", error, {
+      userId: user.id,
+      walletId: parsedId.data,
+      isArchived,
+    });
+    return { error: formatDbError(error, "Gagal mengubah status arsip dompet.") };
+  }
   if (!data) return { error: "Dompet tidak ditemukan." };
 
   revalidatePath("/", "layout");
@@ -142,7 +142,7 @@ export async function toggleArchiveWalletAction(id: string, isArchived: boolean)
 }
 
 export async function deleteWalletAction(id: string) {
-  const parsedId = uuidSchema.safeParse(id);
+  const parsedId = walletIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { error: parsedId.error.issues[0]?.message ?? "ID dompet tidak valid." };
   }
@@ -162,6 +162,10 @@ export async function deleteWalletAction(id: string) {
     .maybeSingle();
 
   if (error) {
+    reportServerError("deleteWalletAction", error, {
+      userId: user.id,
+      walletId: parsedId.data,
+    });
     if (error.code === "23503") {
       return {
         error:
