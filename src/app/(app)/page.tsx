@@ -13,18 +13,17 @@ import type {
 import { formatMonthYear } from "@/lib/format";
 import { DbErrorBanner, type DbQueryIssue } from "@/components/ui/db-error-banner";
 import {
-  LiveBentoDashboard,
+  CAPSULE_HUES,
+  allocateCategoryCapsules,
   type LiveBudgetItem,
   type LiveCategoryBreakdown,
   type MonthlyCashFlowItem,
-} from "@/components/dashboard/live-bento-dashboard";
+} from "@/lib/dashboard/metrics";
+import { LiveBentoDashboard } from "@/components/dashboard/live-bento-dashboard";
 
 export const metadata: Metadata = {
   title: "Ringkasan",
 };
-
-const CAPSULE_HUES = ["#0F3D32", "#0D6E55", "#1D4ED8", "#B45309"];
-const TOTAL_CAPSULES = 32;
 
 interface SixMonthTxRow {
   id: string;
@@ -33,43 +32,6 @@ interface SixMonthTxRow {
   transaction_date: string;
   category_id: string | null;
   category: { id: string; name: string; color: string } | null;
-}
-
-function allocateCapsules(amounts: number[]): number[] {
-  const total = amounts.reduce((sum, v) => sum + v, 0);
-  if (total <= 0 || amounts.length === 0) return amounts.map(() => 0);
-
-  const exact = amounts.map((v) => (v / total) * TOTAL_CAPSULES);
-  const floors = exact.map((e, i) => (amounts[i] > 0 ? Math.max(1, Math.floor(e)) : 0));
-  let diff = TOTAL_CAPSULES - floors.reduce((sum, c) => sum + c, 0);
-
-  if (diff > 0) {
-    const order = exact
-      .map((e, idx) => ({ idx, rem: e - Math.floor(e) }))
-      .sort((a, b) => b.rem - a.rem);
-    let ptr = 0;
-    while (diff > 0 && order.length > 0) {
-      floors[order[ptr % order.length].idx] += 1;
-      diff -= 1;
-      ptr += 1;
-    }
-  } else if (diff < 0) {
-    const order = floors
-      .map((c, idx) => ({ idx, c }))
-      .sort((a, b) => b.c - a.c);
-    let ptr = 0;
-    while (diff < 0 && order.length > 0) {
-      const targetIdx = order[ptr % order.length].idx;
-      if (floors[targetIdx] > 1) {
-        floors[targetIdx] -= 1;
-        diff += 1;
-      }
-      ptr += 1;
-      if (ptr > 64) break;
-    }
-  }
-
-  return floors;
 }
 
 export default async function DashboardPage() {
@@ -253,7 +215,7 @@ export default async function DashboardPage() {
     topCategories.push({ id: "lainnya", name: "Lainnya", total: restTotal });
   }
 
-  const capsuleCounts = allocateCapsules(topCategories.map((c) => c.total));
+  const capsuleCounts = allocateCategoryCapsules(topCategories.map((c) => c.total));
   const categoryBreakdown: LiveCategoryBreakdown[] = topCategories.map((c, idx) => ({
     id: c.id,
     name: c.name,
