@@ -4,19 +4,14 @@ import React, { useMemo, useState } from "react";
 import { Calendar, CheckCircle2, HandCoins, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Debt, DebtType, Wallet } from "@/types/database";
-import {
-  createDebtAction,
-  deleteDebtAction,
-  recordDebtPaymentAction,
-} from "@/app/actions/debts";
-import { formatCurrency, formatDate, getTodayISO } from "@/lib/format";
+import { deleteDebtAction } from "@/app/actions/debts";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CurrencyInput, Input, Label, Select, Textarea } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { DebtCreateModal, DebtPaymentModal } from "./debt-modals";
 
 interface DebtsManagerProps {
   debts: Debt[];
@@ -26,21 +21,9 @@ interface DebtsManagerProps {
 export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
   const activeWallets = useMemo(() => wallets.filter((w) => !w.is_archived), [wallets]);
   const [activeTab, setActiveTab] = useState<DebtType>("debt");
-
   const [createOpen, setCreateOpen] = useState(false);
-  const [type, setType] = useState<DebtType>("debt");
-  const [personName, setPersonName] = useState("");
-  const [totalAmount, setTotalAmount] = useState(0);
-  const [dueDate, setDueDate] = useState("");
-  const [note, setNote] = useState("");
-  const [savingCreate, setSavingCreate] = useState(false);
-
+  const [createSession, setCreateSession] = useState(0);
   const [payingDebt, setPayingDebt] = useState<Debt | null>(null);
-  const [payAmount, setPayAmount] = useState(0);
-  const [payWalletId, setPayWalletId] = useState("");
-  const [payDate, setPayDate] = useState(getTodayISO());
-  const [payNote, setPayNote] = useState("");
-  const [savingPay, setSavingPay] = useState(false);
 
   const totals = useMemo(() => {
     const remainingDebt = debts
@@ -59,77 +42,8 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
   );
 
   const openCreate = () => {
-    setType(activeTab);
-    setPersonName("");
-    setTotalAmount(0);
-    setDueDate("");
-    setNote("");
+    setCreateSession((s) => s + 1);
     setCreateOpen(true);
-  };
-
-  const openPay = (d: Debt) => {
-    setPayingDebt(d);
-    setPayAmount(Number(d.remaining_amount));
-    setPayWalletId(activeWallets[0]?.id ?? "");
-    setPayDate(getTodayISO());
-    setPayNote("");
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedPerson = personName.trim();
-    if (!trimmedPerson) {
-      toast.error("Nama pihak wajib diisi.");
-      return;
-    }
-    if (totalAmount <= 0) {
-      toast.error("Total nominal harus lebih dari Rp 0.");
-      return;
-    }
-    setSavingCreate(true);
-    const res = await createDebtAction({
-      type,
-      personName: trimmedPerson,
-      totalAmount,
-      dueDate: dueDate || null,
-      note: note.trim() || null,
-    });
-    setSavingCreate(false);
-
-    if (res.error) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success("Catatan berhasil ditambahkan.");
-    setCreateOpen(false);
-  };
-
-  const handlePayment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!payingDebt || payAmount <= 0) {
-      toast.error("Masukkan nominal pembayaran.");
-      return;
-    }
-    if (payAmount > Number(payingDebt.remaining_amount)) {
-      toast.error("Nominal pembayaran melebihi sisa tagihan.");
-      return;
-    }
-    setSavingPay(true);
-    const res = await recordDebtPaymentAction({
-      debtId: payingDebt.id,
-      amount: payAmount,
-      walletId: payWalletId || null,
-      note: payNote.trim() || null,
-      paidAt: payDate,
-    });
-    setSavingPay(false);
-
-    if (res.error) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success("Pembayaran berhasil dicatat.");
-    setPayingDebt(null);
   };
 
   const handleDelete = async (d: Debt) => {
@@ -147,7 +61,7 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Hutang & Piutang
+            Hutang &amp; Piutang
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Catat pinjaman dan tagihan beserta jadwal jatuh tempo dan cicilannya.
@@ -159,7 +73,6 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
         </Button>
       </div>
 
-      {/* Summary */}
       <div className="grid gap-3 sm:grid-cols-3">
         <Card>
           <CardContent className="p-4">
@@ -187,7 +100,6 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
         </Card>
       </div>
 
-      {/* Tabs */}
       <div className="inline-flex rounded-xl border border-border bg-surface-subtle p-1">
         <button
           type="button"
@@ -303,7 +215,7 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
 
                   <div className="mt-5 flex items-center justify-between gap-2 border-t border-border pt-3">
                     {!isPaid ? (
-                      <Button size="sm" onClick={() => openPay(d)}>
+                      <Button size="sm" onClick={() => setPayingDebt(d)}>
                         {d.type === "debt" ? "Catat Bayar" : "Terima Pelunasan"}
                       </Button>
                     ) : (
@@ -327,165 +239,19 @@ export function DebtsManager({ debts, wallets }: DebtsManagerProps) {
         </div>
       )}
 
-      {/* Create Debt Modal */}
-      <Modal
+      <DebtCreateModal
+        key={`debt-create-${createSession}`}
         open={createOpen}
+        defaultType={activeTab}
         onClose={() => setCreateOpen(false)}
-        title="Tambah Catatan Hutang / Piutang"
-      >
-        <form onSubmit={handleCreate} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="debt-type">Jenis</Label>
-              <Select
-                id="debt-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as DebtType)}
-              >
-                <option value="debt">Hutang Saya (Saya berhutang)</option>
-                <option value="receivable">Piutang (Orang berhutang ke saya)</option>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="debt-person">Nama Pihak / Pemberi / Peminjam</Label>
-              <Input
-                id="debt-person"
-                required
-                maxLength={80}
-                value={personName}
-                onChange={(e) => setPersonName(e.target.value)}
-                placeholder="Contoh: Budi Santoso"
-              />
-            </div>
-          </div>
+      />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="debt-amount">Total Nominal</Label>
-              <CurrencyInput
-                id="debt-amount"
-                value={totalAmount}
-                onChange={setTotalAmount}
-                required
-              />
-            </div>
-            <div>
-              <Label htmlFor="debt-due">Jatuh Tempo (opsional)</Label>
-              <Input
-                id="debt-due"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="debt-note">Keterangan (opsional)</Label>
-            <Textarea
-              id="debt-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={240}
-              placeholder="Contoh: Patungan beli tiket konser"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
-            </Button>
-            <Button type="submit" loading={savingCreate}>
-              Simpan Catatan
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Payment Modal */}
-      <Modal
-        open={Boolean(payingDebt)}
+      <DebtPaymentModal
+        key={payingDebt?.id ?? "debt-pay-none"}
+        debt={payingDebt}
+        activeWallets={activeWallets}
         onClose={() => setPayingDebt(null)}
-        title={
-          payingDebt?.type === "debt"
-            ? `Bayar Hutang ke ${payingDebt.person_name}`
-            : `Terima Piutang dari ${payingDebt?.person_name ?? ""}`
-        }
-        description={
-          payingDebt
-            ? `Sisa tagihan saat ini: ${formatCurrency(Number(payingDebt.remaining_amount))}`
-            : undefined
-        }
-      >
-        <form onSubmit={handlePayment} className="space-y-4">
-          <div>
-            <Label htmlFor="pay-amount">Nominal Pembayaran</Label>
-            <CurrencyInput
-              id="pay-amount"
-              value={payAmount}
-              onChange={setPayAmount}
-              required
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="pay-wallet">
-                {payingDebt?.type === "debt"
-                  ? "Bayar dari Dompet (opsional)"
-                  : "Masuk ke Dompet (opsional)"}
-              </Label>
-              <Select
-                id="pay-wallet"
-                value={payWalletId}
-                onChange={(e) => setPayWalletId(e.target.value)}
-              >
-                <option value="">Jangan ubah saldo dompet</option>
-                {activeWallets.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} ({formatCurrency(Number(w.balance))})
-                  </option>
-                ))}
-              </Select>
-              {activeWallets.length === 0 && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Belum ada dompet aktif. Pembayaran tetap tercatat tanpa mengubah saldo dompet.
-                </p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="pay-date">Tanggal</Label>
-              <Input
-                id="pay-date"
-                type="date"
-                value={payDate}
-                onChange={(e) => setPayDate(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="pay-note">Catatan (opsional)</Label>
-            <Input
-              id="pay-note"
-              value={payNote}
-              onChange={(e) => setPayNote(e.target.value)}
-              maxLength={200}
-              placeholder="Contoh: Transfer BCA cicilan ke-1"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setPayingDebt(null)}>
-              Batal
-            </Button>
-            <Button type="submit" loading={savingPay}>
-              Simpan Pembayaran
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      />
     </div>
   );
 }
