@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, isSupabaseConfigured } from "./config";
 
 const AUTH_ROUTES = ["/login", "/register", "/forgot-password"];
-const PUBLIC_ROUTES = ["/setup", "/offline", "/auth/callback", "/preview"];
+const PUBLIC_ROUTES = ["/setup", "/offline", "/auth/callback", "/preview", "/api/health"];
 
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
