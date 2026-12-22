@@ -233,7 +233,7 @@ export function BentoOverview() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 xl:h-[292px] shrink-0">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 shrink-0">
               <HeroBalanceCard
                 titleId="preview-saldo-title"
                 balanceAsHeading

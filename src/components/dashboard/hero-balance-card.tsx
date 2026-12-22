@@ -61,14 +61,19 @@ export function HeroBalanceCard({
             {pillText}
           </span>
         </div>
-        <p className="mt-1.5 text-[12px] text-[var(--hero-muted)] tabular-nums">
+        <p className={cn("text-[12px] text-[var(--hero-muted)] tabular-nums", compact ? "mt-1" : "mt-1.5")}>
           {surplusSummaryText}
         </p>
       </div>
 
-      <div className="space-y-2.5">
+      <div className={compact ? "space-y-2" : "space-y-2.5"}>
         <div className="grid grid-cols-2 gap-2">
-          <div className="min-w-0 rounded-xl border border-[var(--hero-border)] bg-[var(--hero-surface)] px-2.5 py-2 sm:px-3 sm:py-2.5">
+          <div
+            className={cn(
+              "min-w-0 rounded-xl border border-[var(--hero-border)] bg-[var(--hero-surface)] px-2.5 py-2 sm:px-3",
+              !compact && "sm:py-2.5"
+            )}
+          >
             <p className="truncate text-[10.5px] sm:text-[11px] text-[var(--hero-muted)]">
               Pemasukan {periodLabel}
             </p>
@@ -76,7 +81,12 @@ export function HeroBalanceCard({
               +{formatCurrency(incomeTotal)}
             </p>
           </div>
-          <div className="min-w-0 rounded-xl border border-[var(--hero-border)] bg-[var(--hero-surface)] px-2.5 py-2 sm:px-3 sm:py-2.5">
+          <div
+            className={cn(
+              "min-w-0 rounded-xl border border-[var(--hero-border)] bg-[var(--hero-surface)] px-2.5 py-2 sm:px-3",
+              !compact && "sm:py-2.5"
+            )}
+          >
             <p className="truncate text-[10.5px] sm:text-[11px] text-[var(--hero-muted)]">
               Pengeluaran {periodLabel}
             </p>
