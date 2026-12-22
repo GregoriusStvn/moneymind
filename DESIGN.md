@@ -1,6 +1,6 @@
 # MoneyMind Design System (`DESIGN.md`)
 
-> Design Read: Personal finance web & Android TWA workspace following **Option 3 — Nordic Pocket (Modern Consumer Banking)**, `Dial: ENERGY 2 / RHYTHM 2 / MOTION 1`.
+> Visual specification for the MoneyMind web & Android TWA workspace (**Nordic Pocket** theme).
 
 ---
 
@@ -12,17 +12,13 @@
 
 ---
 
-## 2. Design Dials
+## 2. Visual Principles
 
-```
-Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
-```
-
-| Dial | Level | Meaning for MoneyMind |
-|---|---|---|
-| **ENERGY** | **2 (Balanced)** | Strong focal contrast from one Deep Forest Pine hero balance card against airy mineral surfaces (`#F6F7F5` / `#FFFFFF`), zero neon gradients or glowing blobs. |
-| **RHYTHM** | **2 (Balanced)** | Floating pill header + 2-column asymmetric hero row (5 cols balance anchor / 7 cols 2×2 wallet tiles) above a balanced 3-column analytical row (`Arus kas`, `Anggaran & Target` + `Hutang & Piutang`, `Aktivitas terbaru`). |
-| **MOTION** | **1 (Calm)** | Crisp `150ms` hover, focus, and active color transitions. Honors `prefers-reduced-motion: reduce`. |
+| Principle | Approach |
+|---|---|
+| **Contrast & Focus** | Strong focal contrast from one Deep Forest Pine hero balance card against airy mineral surfaces (`#F6F7F5` / `#FFFFFF`), zero neon gradients or glowing blobs. |
+| **Grid & Rhythm** | Floating pill header + 2-column asymmetric hero row (5 cols balance anchor / 7 cols 2×2 wallet tiles) above a balanced 3-column analytical row (`Arus kas`, `Anggaran & Target` + `Hutang & Piutang`, `Aktivitas terbaru`). |
+| **Motion** | Crisp `150ms` hover, focus, and active color transitions. Honors `prefers-reduced-motion: reduce`. |
 
 ---
 
