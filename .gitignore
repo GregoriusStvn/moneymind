@@ -9,6 +9,7 @@
 
 # Production
 /build
+/coverage
 
 # Misc
 .DS_Store
